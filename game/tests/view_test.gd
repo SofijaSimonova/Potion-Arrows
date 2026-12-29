@@ -22,6 +22,9 @@ func run() -> void:
 
 	touch(main, main.cell_rect(0).get_center())  # red right, blocked at the start
 	check("blocked arrow can't be picked", main.selected.is_empty() and main.message == "That arrow is blocked.")
+	check("blocked potion bumps, blocker flashes", main.bump.get("cell") == 0 and main.bump.get("blocker") == 3)
+	main._process(main.BUMP_TIME)
+	check("bump ends", main.bump.is_empty())
 	touch(main, main.slot_rect(0).get_center())
 	check("bottle without an arrow does nothing", main.game.board.arrow_count() == 6)
 	touch(main, main.cell_rect(9).get_center())

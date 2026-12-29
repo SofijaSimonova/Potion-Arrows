@@ -14,6 +14,7 @@ const BLANK_COLOR := Color("8b93a7")
 const COLOR_NAMES: Array[String] = ["red", "blue", "yellow", "purple", "green", "orange"]
 const WARNING := Color("ff6b6b")
 const POP_TIME := 0.25
+const BUMP_TIME := 0.7
 const BEAT := 0.9  # seconds per tap in the hand demo
 
 # A pour: minis leave the board, fly over and tip in while the liquid rises; the full
@@ -42,6 +43,7 @@ var dragging := false
 var pop_cell := -1  # freshly fused cell, for a short bounce
 var pop_time := 0.0
 var demo_time := 0.0
+var bump := {}  # a tapped blocked potion: {"cell", "blocker", "time"}
 var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "minis": Array, "time": float}
 
 
@@ -60,6 +62,7 @@ func load_level(index: int) -> void:
 	dragging = false
 	pop_cell = -1
 	demo_time = 0.0
+	bump = {}
 	show_counter = game.board.fusions_left() > 0
 	slots.assign([-1, -1, -1])
 	message = Levels.LEVELS[index]["hint"]
@@ -70,6 +73,11 @@ func load_level(index: int) -> void:
 func _process(delta: float) -> void:
 	if not tutorial().is_empty():
 		demo_time += delta
+		queue_redraw()
+	if not bump.is_empty():
+		bump["time"] += delta
+		if bump["time"] >= BUMP_TIME:
+			bump = {}
 		queue_redraw()
 	if pop_cell >= 0:
 		pop_time += delta
@@ -193,6 +201,7 @@ func drop(at: Vector2) -> void:
 		message = _why_no_fuse(press_cell, to)
 		return
 	selected.clear()
+	bump = {}
 	pop_cell = to
 	pop_time = 0.0
 	message = ""
@@ -219,6 +228,7 @@ func undo() -> void:
 	selected.clear()
 	why = {}
 	pop_cell = -1
+	bump = {}
 	_sync_slots()
 	message = "Move undone."
 
@@ -254,6 +264,7 @@ func _tap_cell(i: int) -> void:
 		selected.erase(i)
 	elif not board.is_free(i):
 		message = "That arrow is blocked."
+		bump = {"cell": i, "blocker": _blocker(i), "time": 0.0}
 		return
 	else:
 		# One color per pour, and no bottle holds more than 3.
@@ -281,6 +292,7 @@ func _tap_bottle(s: int) -> void:
 	if not game.play({"bottle": bottle, "cells": selected.duplicate()}):
 		message = "That color doesn't go in this bottle."
 		return
+	bump = {}
 	swaps[s] = {"info": info, "liquid": liquid, "minis": minis, "time": 0.0}
 	selected.clear()
 	_sync_slots()
@@ -313,6 +325,18 @@ func restart_rect() -> Rect2:
 	return Rect2(get_viewport_rect().size.x - 270.0, 50.0, 240.0, 100.0)
 
 
+## The first potion standing in the way of the one in cell i.
+func _blocker(i: int) -> int:
+	var board: Board = game.board
+	var at := board.pos(i) + Board.STEPS[board.dir_at(i)]
+	while board.inside(at):
+		var cell := at.y * board.width + at.x
+		if board.cells[cell] != Board.EMPTY:
+			return cell
+		at += Board.STEPS[board.dir_at(i)]
+	return -1
+
+
 ## Just past the board edge the arrow in cell i points to.
 func _exit_point(i: int) -> Vector2:
 	var step: Vector2i = Board.STEPS[game.board.dir_at(i)]
@@ -340,6 +364,7 @@ func _draw() -> void:
 			draw_rect(Rect2(size.x / 2.0 - 330.0, 328, 660, 62), WARNING, false, 8.0)
 	for i in game.board.cells.size():
 		_draw_cell(i)
+	_draw_bump()
 	_draw_next()
 	for s in slots.size():
 		if swaps.has(s):
@@ -410,6 +435,26 @@ func _draw_hand(tip: Vector2, down: bool) -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+## The blocked potion lunges the way it wants to go and shakes; what's in the way flashes.
+func _draw_bump() -> void:
+	if bump.is_empty():
+		return
+	var cell: int = bump["cell"]
+	var time: float = bump["time"]
+	var flash := 0.55 + 0.45 * cos(time * TAU / 0.35)  # two pulses
+	var in_the_way := cell_rect(bump["blocker"]).grow(-8.0)
+	draw_rect(in_the_way, Color(WARNING, 0.55 * flash))
+	draw_rect(in_the_way, Color(WARNING, flash), false, 14.0)
+	var forward := Vector2(Board.STEPS[game.board.dir_at(cell)])
+	var lunge := sin(PI * minf(time / 0.3, 1.0)) * 0.3
+	var shake := sin(time * 60.0) * 0.07 * maxf(0.0, 1.0 - time / 0.5) if time > 0.15 else 0.0
+	var offset := (forward * lunge + forward.orthogonal() * shake) * cell_size()
+	_draw_mini(cell_rect(cell).get_center() + offset, cell_size(),
+			COLORS[game.board.color_at(cell)], game.board.dir_at(cell))
+	# The flash stays visible on top of the potion in the way.
+	draw_rect(in_the_way, Color(WARNING, 0.35 * flash))
+
+
 func _draw_button(rect: Rect2, label: String, enabled: bool) -> void:
 	draw_rect(rect, Color("39425f") if enabled else Color("262c40"))
 	draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, 66), label, HORIZONTAL_ALIGNMENT_CENTER,
@@ -437,6 +482,8 @@ func _draw_cell(i: int) -> void:
 		draw_rect(rect, Color.WHITE, false, 12.0)
 	if dragging and i == press_cell:
 		return  # it is under the finger
+	if not bump.is_empty() and i == bump["cell"]:
+		return  # drawn on the move, above the other cells
 	if dragging and game.board.can_fuse(press_cell, i):
 		draw_rect(rect, Color("7ee787"), false, 14.0)
 	var size := cell_size()
