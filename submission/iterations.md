@@ -24,6 +24,14 @@ Before the hand demos were added. Builder's observations for the group:
 - **Tester C:** "It took me some time to notice the instructions on the screen, so I wasn't always sure what I was supposed to do next. I really liked the color-mixing concept. I also think combining two different puzzle mechanics, the block/unblock mechanic and filling potion bottles, makes the game more interesting and gives it more depth."
 - **Tester D:** "I wasn't sure about the correct order for filling a bottle when a batch required multiple arrows. Potion–bottle–potion–bottle, or potion–potion–bottle? This wasn't immediately clear to me. One thing I really enjoyed, though, was the satisfying feeling of completing a level."
 
+## Playtest 2 (Session 3): Tester E, a new player, after the hand demos and bump-and-flash
+Builder's notes.
+
+- **Controls:** understood pouring and fusion without any help, and completed the Level 2 batches, including the bottle that takes three.
+- **Blocked potions:** after the visual feedback, understood they had to find and remove the potion in the way.
+- **Interest:** wanted to continue after Level 3, but said the game might start to feel repetitive after about 15-20 minutes. Suggested gradually increasing the difficulty, which was already the plan.
+- **Builder's takeaway:** the visual tutorials seem to have addressed the confusion around the controls. Next priority: enough variety and harder puzzles in the later levels.
+
 | # | Session | Version | What changed | Why (evidence) | Result |
 |---|---|---|---|---|---|
 | 1 | 1 | twist v1 (paper) | Escape genre + exact-size batches into potion bottles. Facing arrows (→ ←) fuse into a new color. Also: shuffling and stacked arrows. | Builder's first idea. | Changed after twist test. |
@@ -42,3 +50,4 @@ Before the hand demos were added. Builder's observations for the group:
 | 14 | 2 | v0.3 grey box | Hand demo for Level 2: taps two potions (they light up), then the bottle. Selection message now points to the bottle's dots. | Builder wants batch selection shown visually before more testers try it, following Playtest 1. | To be tested with new players. |
 | 15 | 2 | v0.3 grey box | Tapping a blocked potion now makes it lunge and shake, and the potion in its way flashes red. | Tester B: the game should explain that players must watch the exit paths. Testers did not notice text. | To be tested with new players. |
 | 16 | 2 | v0.3 (end of Session 2) | Levels 1-3 playable with pouring, fusion, Undo, Restart, loss reasons, hand demos and blocked-potion feedback. Levels 4-5, art and sound not built. | Playtest 1 (4 testers): color mixing was liked, but the controls and written instructions were not clear. | All headless tests pass. Builder confirmed the Level 1-3 build works on their phone; the hand demos and bump-and-flash are not yet tested on a phone or with new players. |
+| 17 | 3 | v0.3 | No change to the controls. Priority set for Levels 4-5: more variety and rising difficulty. | Playtest 2: Tester E needed no help with pouring, fusion or batches, but expects repetition after 15-20 minutes. | Visual tutorials worked for 1 new player. Levels 4-5 to be built. |
