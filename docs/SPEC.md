@@ -57,11 +57,11 @@ The first three are exact reasons. The last one is honest but general. If the so
 
 | Level | Stage | New idea |
 |---|---|---|
-| 1 | Escape | Only free arrows can leave; size 1 bottles |
+| 1 | Escape | Only free arrows can leave; blank size-1 bottles, so color does not matter yet |
 | 2 | Batches | Sizes 2 and 3; order matters |
 | 3 | Fusion | Drag to fuse a purple arrow; the counter |
 | 4 | Combined | A fusion that breaks a deadlock, where the surviving cell matters |
-| 5 | Combined | Blank bottles, several fusions, tight order |
+| 5 | Combined | Several fusions, tight order |
 
 ## Out of scope
 Shuffling, stacked arrows, fusing mixed colors, unlimited undo, endless mode.

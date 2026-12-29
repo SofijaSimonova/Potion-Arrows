@@ -30,3 +30,4 @@ Raw and honest. One block per session. No API keys, private information or other
 - Editing the spec, it left two "End of level" sections and the old tap-to-fuse wording (`4ddabc5`). It noticed on reading the file back and fixed it (`f7a1f34`).
 
 **After closing the session:** the builder added their Arrows – Puzzle Escape observations; the AI recorded them in `iterations.md`.
+- Correction: the AI first recorded an unverified claim (that a wrong removal order can make an Arrows level impossible) as an observation, and only then questioned it. The builder had it removed: removing an arrow only creates space.
