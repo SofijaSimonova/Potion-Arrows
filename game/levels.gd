@@ -25,4 +25,16 @@ const LEVELS: Array[Dictionary] = [
 		],
 		"bottles": ["R2", "B2", "Y3", "R2"],
 	},
+	{
+		# First fusion. Either drag direction wins. Pouring the upward red into the red
+		# bottle loses: no red is left next to the blue to make purple.
+		"hint": "Drag a potion onto its neighbor to fuse.\nRed + blue = purple.",
+		"grid": [
+			"Y< .  .  .",
+			"R^ B^ .  R<",
+			".  .  .  .",
+			".  Y> .  .",
+		],
+		"bottles": ["R1", "P1", "Y2"],
+	},
 ]

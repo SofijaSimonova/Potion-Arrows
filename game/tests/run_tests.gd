@@ -88,6 +88,18 @@ func _init() -> void:
 	for i in 2:  # no Restart or Undo on screen yet
 		check("level %d can never be lost" % (i + 1), never_lost(make(Levels.LEVELS[i])))
 
+	var third := make(Levels.LEVELS[2])
+	for way in [[4, 5], [5, 4]]:
+		var fused := third.copy() as Board
+		fused.fuse(way[0], way[1])
+		check("level 3 wins after dragging %d onto %d" % way, wins(fused))
+	var wasted := third.copy() as Board
+	wasted.fill(2, [0, 13])
+	wasted.fill(0, [4])
+	why = Solver.new().explain(wasted)
+	check("level 3: pouring the needed red loses", not wins(wasted))
+	check("reason: no way to make purple", why["code"] == "color_short" and why["color"] == 3)
+
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)
 

@@ -50,7 +50,8 @@ func explain(board: Board) -> Dictionary:
 		for a in 3:  # mixed colors can still be made from two primaries
 			for b in range(a + 1, 3):
 				if Board.mix(a, b) == color:
-					reachable += mini(maxi(board.fusions_left(), 0), mini(have[a], have[b]))
+					var spare := mini(maxi(board.fusions_left(), 0), _pairs(board, color))
+					reachable += mini(spare, mini(have[a], have[b]))
 		if need[color] > reachable:
 			return {"code": "color_short", "color": color}
 	for a in board.cells.size():
@@ -58,6 +59,16 @@ func explain(board: Board) -> Dictionary:
 			if _facing(board, a, b) and _stuck(board, a) and _stuck(board, b):
 				return {"code": "blocked_pair", "cells": [a, b]}
 	return {"code": "order"}
+
+
+## Neighbors that could still fuse into `color`. Arrows never move, so no new pairs appear.
+func _pairs(board: Board, color: int) -> int:
+	var total := 0
+	for i in board.cells.size():
+		for j in range(i + 1, board.cells.size()):
+			if board.mixable(i, j) and Board.mix(board.color_at(i), board.color_at(j)) == color:
+				total += 1
+	return total
 
 
 func _facing(board: Board, a: int, b: int) -> bool:

@@ -4,12 +4,16 @@ extends Node2D
 const GameState := preload("res://core/game_state.gd")
 const Board := preload("res://core/board.gd")
 const Levels := preload("res://levels.gd")
+const Solver := preload("res://core/solver.gd")
 
 const COLORS: Array[Color] = [
 	Color("e5484d"), Color("3b82f6"), Color("f5c518"),  # red, blue, yellow
 	Color("9b59d0"), Color("30a46c"), Color("f2802e"),  # purple, green, orange
 ]
 const BLANK_COLOR := Color("8b93a7")
+const COLOR_NAMES: Array[String] = ["red", "blue", "yellow", "purple", "green", "orange"]
+const WARNING := Color("ff6b6b")
+const POP_TIME := 0.25
 
 # A pour: minis leave the board, fly over and tip in while the liquid rises; the full
 # bottle holds with a tick and leaves; then the next one arrives.
@@ -27,6 +31,15 @@ var level_index := 0
 var selected: Array[int] = []  # cells picked for the next pour
 var slots: Array[int] = []  # queue index shown in each slot, -1 = empty
 var message := ""
+var why := {}  # Solver.explain() result while the level is lost
+var show_counter := false  # only on levels that need fusions
+var press_cell := -1
+var press_at := Vector2.ZERO
+var finger := Vector2.ZERO
+var pressing := false
+var dragging := false
+var pop_cell := -1  # freshly fused cell, for a short bounce
+var pop_time := 0.0
 var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "minis": Array, "time": float}
 
 
@@ -40,6 +53,11 @@ func load_level(index: int) -> void:
 	game.start(Levels.LEVELS[index])
 	selected.clear()
 	swaps.clear()
+	why = {}
+	pressing = false
+	dragging = false
+	pop_cell = -1
+	show_counter = game.board.fusions_left() > 0
 	slots.assign([-1, -1, -1])
 	message = Levels.LEVELS[index]["hint"]
 	_sync_slots()
@@ -47,16 +65,43 @@ func load_level(index: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if pop_cell >= 0:
+		pop_time += delta
+		if pop_time >= POP_TIME:
+			pop_cell = -1
+		queue_redraw()
 	if swaps.is_empty():
 		return
 	for s in swaps.keys():
 		swaps[s]["time"] += delta
 		if swaps[s]["time"] >= SWAP_TIME:
 			swaps.erase(s)
-	if swaps.is_empty() and game.board.is_won():
+	if swaps.is_empty():
+		_check_end()
+	queue_redraw()
+
+
+func _check_end() -> void:
+	if game.board.is_won():
 		message = "Level complete!\n" + ("Tap for the next level." if level_index + 1 < Levels.LEVELS.size() \
 				else "Tap to play from the start.")
-	queue_redraw()
+	elif game.lost:
+		why = Solver.new().explain(game.board)
+		message = _reason() + "\n" + ("Tap Undo or Restart." if game.can_undo() else "Tap Restart.")
+
+
+func _reason() -> String:
+	match why["code"]:
+		"blocked_pair":
+			return "These two block each other for good."
+		"color_short":
+			var color: int = why["color"]
+			if color >= 3:
+				return "No way left to make %s." % COLOR_NAMES[color]
+			return "Not enough %s left for the bottles." % COLOR_NAMES[color]
+		"unused_fusion":
+			return "A fusion was still needed."
+	return "The bottles can't be filled in this order anymore."
 
 
 ## Keeps each bottle in its place; a new one takes the slot of a filled one.
@@ -71,11 +116,84 @@ func _sync_slots() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed:
-		tap(event.position)
+	if event is InputEventScreenTouch and event.index == 0:
+		if event.pressed:
+			pressing = true
+			press_at = event.position
+			finger = press_at
+			press_cell = cell_at(press_at)
+		elif pressing:
+			pressing = false
+			if dragging:
+				dragging = false
+				drop(event.position)
+			else:
+				tap(press_at)
+		queue_redraw()
+	elif event is InputEventScreenDrag and event.index == 0 and pressing:
+		finger = event.position
+		if press_cell >= 0 and game.board.cells[press_cell] != Board.EMPTY and not game.lost \
+				and finger.distance_to(press_at) > cell_size() * 0.3:
+			dragging = true
+		queue_redraw()
+
+
+func cell_at(at: Vector2) -> int:
+	for i in game.board.cells.size():
+		if cell_rect(i).has_point(at):
+			return i
+	return -1
+
+
+## The end of a drag: fuse the dragged potion into the one under the finger.
+func drop(at: Vector2) -> void:
+	var to := cell_at(at)
+	if to < 0 or to == press_cell or game.board.cells[to] == Board.EMPTY:
+		return
+	if not game.play({"from": press_cell, "to": to}):
+		message = _why_no_fuse(press_cell, to)
+		return
+	selected.clear()
+	pop_cell = to
+	pop_time = 0.0
+	message = ""
+	if swaps.is_empty():
+		_check_end()
+
+
+func _why_no_fuse(from: int, to: int) -> String:
+	var board: Board = game.board
+	var gap := board.pos(from) - board.pos(to)
+	if absi(gap.x) + absi(gap.y) != 1:
+		return "Only side-by-side potions can fuse."
+	if board.dir_at(from) != board.dir_at(to):
+		return "Both arrows must point the same way."
+	if Board.mix(board.color_at(from), board.color_at(to)) == Board.EMPTY:
+		return "Only two different colors out of\nred, blue and yellow can mix."
+	return "No fusions left: every potion\nis needed for a bottle."
+
+
+func undo() -> void:
+	if not game.undo():
+		return
+	swaps.clear()
+	selected.clear()
+	why = {}
+	pop_cell = -1
+	_sync_slots()
+	message = "Move undone."
 
 
 func tap(at: Vector2) -> void:
+	if restart_rect().has_point(at):
+		load_level(level_index)
+		return
+	if undo_rect().has_point(at):
+		undo()
+		queue_redraw()
+		return
+	if game.lost:
+		return
 	if game.board.is_won():
 		if swaps.is_empty():  # let the last bottle leave first
 			load_level((level_index + 1) % Levels.LEVELS.size())
@@ -138,13 +256,21 @@ func cell_size() -> float:
 
 func cell_rect(i: int) -> Rect2:
 	var side := cell_size()
-	var origin := Vector2((get_viewport_rect().size.x - side * game.board.width) / 2.0, 330.0)
+	var origin := Vector2((get_viewport_rect().size.x - side * game.board.width) / 2.0, 400.0)
 	return Rect2(origin + Vector2(game.board.pos(i)) * side, Vector2(side, side))
 
 
 func slot_rect(s: int) -> Rect2:
 	var size := get_viewport_rect().size
 	return Rect2(size.x / 2.0 - 330.0 + s * 230.0, size.y - 470.0, 200.0, 300.0)
+
+
+func undo_rect() -> Rect2:
+	return Rect2(30.0, 50.0, 240.0, 100.0)
+
+
+func restart_rect() -> Rect2:
+	return Rect2(get_viewport_rect().size.x - 270.0, 50.0, 240.0, 100.0)
 
 
 ## Just past the board edge the arrow in cell i points to.
@@ -165,6 +291,13 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("1d2233"))
 	_text("Level %d" % (level_index + 1), Vector2(0, 130), size.x, 72)
 	_text(message, Vector2(0, 220), size.x, 44)
+	_draw_button(undo_rect(), "Undo (%d)" % game.undos_left, game.can_undo())
+	_draw_button(restart_rect(), "Restart", true)
+	if show_counter:
+		var alarm: bool = why.get("code", "") == "unused_fusion"
+		_text("Fusions left: %d  (use them all)" % game.board.fusions_left(), Vector2(0, 375), size.x, 40)
+		if alarm:
+			draw_rect(Rect2(size.x / 2.0 - 330.0, 328, 660, 62), WARNING, false, 8.0)
 	for i in game.board.cells.size():
 		_draw_cell(i)
 	_draw_next()
@@ -175,6 +308,26 @@ func _draw() -> void:
 			_draw_bottle(slot_rect(s), game.board.bottles[slots[s]])
 	for s in swaps:
 		_draw_pour(s)  # on top of everything
+	_draw_loss()
+	if dragging:
+		_draw_mini(finger, cell_size() * 1.1, COLORS[game.board.color_at(press_cell)], game.board.dir_at(press_cell))
+
+
+func _draw_button(rect: Rect2, label: String, enabled: bool) -> void:
+	draw_rect(rect, Color("39425f") if enabled else Color("262c40"))
+	draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, 66), label, HORIZONTAL_ALIGNMENT_CENTER,
+			rect.size.x, 42, Color.WHITE if enabled else Color("6b7390"))
+
+
+## Outlines whatever the loss message is talking about.
+func _draw_loss() -> void:
+	if why.get("code", "") == "blocked_pair":
+		for i: int in why["cells"]:
+			draw_rect(cell_rect(i).grow(-8.0), WARNING, false, 14.0)
+	elif why.get("code", "") == "color_short":
+		for s in slots.size():
+			if slots[s] >= 0 and game.board.bottles[slots[s]].x == why["color"]:
+				draw_rect(slot_rect(s).grow(14.0), WARNING, false, 12.0)
 
 
 func _draw_cell(i: int) -> void:
@@ -185,7 +338,14 @@ func _draw_cell(i: int) -> void:
 	if i in selected:
 		draw_rect(rect, Color(1, 1, 1, 0.18))
 		draw_rect(rect, Color.WHITE, false, 12.0)
-	_draw_mini(rect.get_center(), cell_size(), COLORS[game.board.color_at(i)], game.board.dir_at(i))
+	if dragging and i == press_cell:
+		return  # it is under the finger
+	if dragging and game.board.can_fuse(press_cell, i):
+		draw_rect(rect, Color("7ee787"), false, 14.0)
+	var size := cell_size()
+	if i == pop_cell:
+		size *= 1.0 + 0.25 * sin(PI * pop_time / POP_TIME)
+	_draw_mini(rect.get_center(), size, COLORS[game.board.color_at(i)], game.board.dir_at(i))
 
 
 ## A little potion bottle with its escape direction on the front.
@@ -296,7 +456,7 @@ func _draw_next() -> void:
 			var size := get_viewport_rect().size
 			var info := board.bottles[i]
 			var color_name: String = "any" if info.x == Board.BLANK \
-					else ["red", "blue", "yellow", "purple", "green", "orange"][info.x]
+					else COLOR_NAMES[info.x]
 			_text("Next bottle: %s, takes %d" % [color_name, info.y], Vector2(0, size.y - 100.0), size.x, 40)
 			return
 

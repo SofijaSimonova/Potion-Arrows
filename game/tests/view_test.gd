@@ -69,6 +69,36 @@ func run() -> void:
 	main._process(main.SWAP_TIME)
 	check("level 2 is won", main.game.board.is_won())
 	touch(main, Vector2(540, 960))
+	check("level 3 follows", main.level_index == 2 and main.show_counter)
+
+	drag(main, 4, 13)
+	check("far potions don't fuse", main.game.board.arrow_count() == 5 and main.message.begins_with("Only side-by-side"))
+	pour(main, [0, 13], 2)
+	main._process(main.SWAP_TIME)
+	pour(main, [4], 0)  # spends the red that purple needs
+	main._process(main.SWAP_TIME)
+	check("loss is explained", main.game.lost and main.message.begins_with("No way left to make purple."))
+	touch(main, main.cell_rect(5).get_center())
+	check("no picking once lost", main.selected.is_empty())
+	touch(main, main.undo_rect().get_center())
+	check("undo brings the red back", not main.game.lost and main.game.board.cells[4] != -1 and main.game.undos_left == 1)
+	check("undo restores the red bottle", main.slots[0] == 0)
+
+	drag(main, 4, 5)
+	check("drag fuses into purple", main.game.board.cells[4] == -1 and main.game.board.color_at(5) == 3
+			and main.game.board.fusions_left() == 0)
+	touch(main, main.restart_rect().get_center())
+	check("restart resets board and undos", main.game.board.arrow_count() == 5 and main.game.undos_left == 2)
+
+	drag(main, 5, 4)
+	pour(main, [0, 13], 2)
+	main._process(main.SWAP_TIME)
+	pour(main, [4], 1)
+	main._process(main.SWAP_TIME)
+	pour(main, [7], 0)
+	main._process(main.SWAP_TIME)
+	check("level 3 is won", main.game.board.is_won())
+	touch(main, Vector2(540, 960))
 	check("last level loops to level 1", main.level_index == 0)
 
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
@@ -86,6 +116,22 @@ func touch(main: Node, at: Vector2) -> void:
 	event.pressed = true
 	event.position = at
 	main._unhandled_input(event)
+	var release := InputEventScreenTouch.new()
+	release.position = at
+	main._unhandled_input(release)
+
+
+func drag(main: Node, from: int, to: int) -> void:
+	var press := InputEventScreenTouch.new()
+	press.pressed = true
+	press.position = main.cell_rect(from).get_center()
+	main._unhandled_input(press)
+	var move := InputEventScreenDrag.new()
+	move.position = main.cell_rect(to).get_center()
+	main._unhandled_input(move)
+	var release := InputEventScreenTouch.new()
+	release.position = move.position
+	main._unhandled_input(release)
 
 
 func check(label: String, ok: bool) -> void:
