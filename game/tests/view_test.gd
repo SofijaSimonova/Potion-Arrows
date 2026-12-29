@@ -138,6 +138,16 @@ func run() -> void:
 		main._process(main.SWAP_TIME)
 	check("level 4 is won", main.game.board.is_won())
 	touch(main, Vector2(540, 960))
+	check("level 5 follows", main.level_index == 4 and main.game.board.fusions_left() == 3)
+	var solution: Array = load("res://core/solver.gd").new().solve_board(main.game.board)["moves"]
+	for move: Dictionary in solution:
+		if move.has("bottle"):
+			pour(main, move["cells"], main.slots.find(move["bottle"]))
+			main._process(main.SWAP_TIME)
+		else:
+			drag(main, move["from"], move["to"])
+	check("level 5 is won by touch", main.game.board.is_won())
+	touch(main, Vector2(540, 960))
 	check("last level loops to level 1", main.level_index == 0)
 
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")

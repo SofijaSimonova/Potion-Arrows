@@ -53,4 +53,17 @@ const LEVELS: Array[Dictionary] = [
 		],
 		"bottles": ["Y1", "P1", "G1", "Y2", "R2"],
 	},
+	{
+		# Three fusions, all three mixed colors, two "any" bottles.
+		# Found by tools/generate_level.gd (seed 4).
+		"hint": "An ANY bottle takes one color you choose.",
+		"grid": [
+			".  Bv B> .  R^",
+			"R> .  .  .  R^",
+			"B^ Y^ R^ Y^ B^",
+			".  .  .  .  .",
+			".  .  R^ .  R<",
+		],
+		"bottles": ["O1", "P1", "G1", "?1", "R1", "B1", "?2", "B1"],
+	},
 ]
