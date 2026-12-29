@@ -11,11 +11,18 @@ const COLORS: Array[Color] = [
 ]
 const BLANK_COLOR := Color("8b93a7")
 
+# A filled bottle: liquid rises, holds with a tick, leaves; then the next one arrives.
+const FILL_TIME := 0.45
+const HOLD_TIME := 0.35
+const MOVE_TIME := 0.35
+const SWAP_TIME := FILL_TIME + HOLD_TIME + MOVE_TIME * 2.0
+
 var game := GameState.new()
 var level_index := 0
 var selected: Array[int] = []  # cells picked for the next pour
 var slots: Array[int] = []  # queue index shown in each slot, -1 = empty
 var message := ""
+var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "time": float}
 
 
 func _ready() -> void:
@@ -27,9 +34,22 @@ func load_level(index: int) -> void:
 	level_index = index
 	game.start(Levels.LEVELS[index])
 	selected.clear()
+	swaps.clear()
 	slots.assign([-1, -1, -1])
 	message = Levels.LEVELS[index]["hint"]
 	_sync_slots()
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if swaps.is_empty():
+		return
+	for s in swaps.keys():
+		swaps[s]["time"] += delta
+		if swaps[s]["time"] >= SWAP_TIME:
+			swaps.erase(s)
+	if swaps.is_empty() and game.board.is_won():
+		message = "Level complete!\nTap to play again."
 	queue_redraw()
 
 
@@ -51,14 +71,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func tap(at: Vector2) -> void:
 	if game.board.is_won():
-		load_level(level_index)
+		if swaps.is_empty():  # let the last bottle leave first
+			load_level(level_index)
 		return
 	for i in game.board.cells.size():
 		if cell_rect(i).has_point(at):
 			_tap_cell(i)
 	for s in slots.size():
-		if slot_rect(s).has_point(at) and slots[s] >= 0:
-			_tap_bottle(slots[s])
+		if slot_rect(s).has_point(at) and slots[s] >= 0 and not swaps.has(s):
+			_tap_bottle(s)
 	queue_redraw()
 
 
@@ -80,18 +101,22 @@ func _tap_cell(i: int) -> void:
 	message = "" if selected.is_empty() else "Now tap a bottle."
 
 
-func _tap_bottle(bottle: int) -> void:
+func _tap_bottle(s: int) -> void:
+	var bottle := slots[s]
 	var info: Vector2i = game.board.bottles[bottle]
 	if selected.is_empty():
 		message = "Pick an arrow first."
 	elif selected.size() != info.y:
 		message = "This bottle takes exactly %d." % info.y
-	elif not game.play({"bottle": bottle, "cells": selected.duplicate()}):
-		message = "That color doesn't go in this bottle."
 	else:
+		var liquid := COLORS[game.board.color_at(selected[0])]
+		if not game.play({"bottle": bottle, "cells": selected.duplicate()}):
+			message = "That color doesn't go in this bottle."
+			return
+		swaps[s] = {"info": info, "liquid": liquid, "time": 0.0}
 		selected.clear()
 		_sync_slots()
-		message = "Level complete!\nTap to play again." if game.board.is_won() else ""
+		message = ""
 
 
 # --- layout: everything is placed from the viewport size, so tall phones work ---
@@ -121,10 +146,12 @@ func _draw() -> void:
 	_text(message, Vector2(0, 220), size.x, 44)
 	for i in game.board.cells.size():
 		_draw_cell(i)
-	for s in slots.size():
-		if slots[s] >= 0:
-			_draw_bottle(slot_rect(s), game.board.bottles[slots[s]])
 	_draw_next()
+	for s in slots.size():
+		if swaps.has(s):
+			_draw_swap(s)
+		elif slots[s] >= 0:
+			_draw_bottle(slot_rect(s), game.board.bottles[slots[s]])
 
 
 func _draw_cell(i: int) -> void:
@@ -146,13 +173,37 @@ func _draw_cell(i: int) -> void:
 	]), Color.WHITE)
 
 
-func _draw_bottle(rect: Rect2, info: Vector2i) -> void:
+func _draw_swap(s: int) -> void:
+	var swap: Dictionary = swaps[s]
+	var time: float = swap["time"]
+	var rect := slot_rect(s)
+	var below := get_viewport_rect().size.y - rect.position.y  # just off the screen
+	var leave_at := FILL_TIME + HOLD_TIME
+	if time < leave_at + MOVE_TIME:
+		var out := clampf((time - leave_at) / MOVE_TIME, 0.0, 1.0)
+		rect.position.y += below * out * out
+		_draw_bottle(rect, swap["info"], clampf(time / FILL_TIME, 0.0, 1.0), swap["liquid"])
+	elif slots[s] >= 0:
+		var left := 1.0 - clampf((time - leave_at - MOVE_TIME) / MOVE_TIME, 0.0, 1.0)
+		rect.position.y += below * left * left
+		_draw_bottle(rect, game.board.bottles[slots[s]])
+
+
+## `level` is how full the bottle is, 0 to 1.
+func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COLOR) -> void:
 	var color := BLANK_COLOR if info.x == Board.BLANK else COLORS[info.x]
 	var neck := Rect2(rect.position.x + 60.0, rect.position.y, 80.0, 60.0)
 	var body := Rect2(rect.position.x, rect.position.y + 60.0, rect.size.x, rect.size.y - 60.0)
 	draw_rect(neck, color, false, 10.0)
 	draw_rect(body, Color(color, 0.25))
+	var height := body.size.y * level
+	draw_rect(Rect2(body.position.x, body.end.y - height, body.size.x, height), liquid)
 	draw_rect(body, color, false, 10.0)
+	if level >= 1.0:  # full: a tick replaces the dots
+		var middle := body.get_center()
+		draw_polyline(PackedVector2Array([middle + Vector2(-50, 0), middle + Vector2(-12, 40),
+				middle + Vector2(55, -40)]), Color.WHITE, 18.0)
+		return
 	if info.x == Board.BLANK:
 		_text("ANY", Vector2(body.position.x, body.position.y + 80.0), body.size.x, 48)
 	# One dot per arrow the bottle takes.

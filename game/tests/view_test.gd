@@ -36,8 +36,20 @@ func run() -> void:
 		while slot < 2 and (main.slots[slot] < 0 \
 				or main.game.board.bottles[main.slots[slot]].x != main.game.board.color_at(cell)):
 			slot += 1
+		var old_bottle: int = main.slots[slot]
 		touch(main, main.slot_rect(slot).get_center())
 		check("cell %d leaves" % cell, main.game.board.cells[cell] == -1)
+		check("filled bottle animates out", main.swaps.has(slot) and main.slots[slot] != old_bottle)
+		if cell == 9:
+			touch(main, main.cell_rect(11).get_center())
+			touch(main, main.slot_rect(slot).get_center())
+			check("a moving bottle can't be filled", main.game.board.cells[11] != -1)
+			touch(main, main.cell_rect(11).get_center())
+		if cell == 14:
+			touch(main, Vector2(540, 960))
+			check("no restart while the last bottle leaves", main.game.board.is_won())
+		main._process(main.SWAP_TIME)
+		check("animation finishes", main.swaps.is_empty())
 	check("level is won", main.game.board.is_won())
 	touch(main, Vector2(540, 960))
 	check("tap after winning restarts", main.game.board.arrow_count() == 6)
