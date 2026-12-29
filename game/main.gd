@@ -18,7 +18,7 @@ const BOTTLES: Array[Texture2D] = [preload("res://assets/sprites/bottle_1.png"),
 		preload("res://assets/sprites/bottle_2.png"), preload("res://assets/sprites/bottle_3.png")]
 const BOTTLE_LIQUIDS: Array[Texture2D] = [preload("res://assets/sprites/bottle_1_liquid.png"),
 		preload("res://assets/sprites/bottle_2_liquid.png"), preload("res://assets/sprites/bottle_3_liquid.png")]
-const BOTTLE_SCALE := 260.0 / 340.0  # the large bottle is 260 tall; the others keep proportion
+const BOTTLE_SCALE := 330.0 / 340.0  # the large bottle is 330 tall; the others keep proportion
 const LABEL_HEIGHT := 96.0
 const COLOR_NAMES: Array[String] = ["red", "blue", "yellow", "purple", "green", "orange"]
 const WARNING := Color("ff6b6b")
@@ -326,7 +326,7 @@ func cell_rect(i: int) -> Rect2:
 
 func slot_rect(s: int) -> Rect2:
 	var size := get_viewport_rect().size
-	return Rect2(size.x / 2.0 - 330.0 + s * 230.0, size.y - 470.0, 200.0, 300.0)
+	return Rect2(size.x / 2.0 - 330.0 + s * 230.0, size.y - 570.0, 200.0, 400.0)
 
 
 func undo_rect() -> Rect2:
