@@ -33,17 +33,24 @@ Raw and honest. One block per session. No API keys, private information or other
 - Correction: the AI first recorded an unverified claim (that a wrong removal order can make an Arrows level impossible) as an observation, and only then questioned it. The builder had it removed: removing an arrow only creates space.
 
 ## Session 2
-**Key prompts (condensed)**
-- Fix the reference-game note: it must not present an unverified claim as observed.
-- Bottles need specific colors; filled bottles should visibly fill, leave and be replaced.
-- Idea: arrows as mini potion bottles that pour into the big ones.
-- Level 2 with batch selection; then fusion, Level 3, Undo and Restart.
-- After 4 playtesters: replace reliance on text with a visual pointer showing tap-then-bottle and drag-to-fuse.
+**Key prompts (condensed from the builder's words)**
+- "Please revise the comparison... Do not present my earlier interpretation as a confirmed observation."
+- "Work step by step, test the core mechanics, and let me review before moving on."
+- "The bottles should not be Any, they should be a specific color."
+- Filled bottles should visibly fill, animate off the screen and be replaced by the next one.
+- Idea: replace the arrows with mini bottles with arrows on them, so it looks like pouring into the potions.
+- Level 2 with batch selection; then fusion and Level 3 with Undo and Restart.
+- After 4 testers: show the controls with a visual pointer instead of relying on text; add a demo for Level 2 too.
+- Add bump-and-flash for blocked potions before new testers try it.
 
 **What the AI produced**
-- Grey-box view, Levels 1-3, pour and bottle animations, fusion, Undo/Restart, loss messages, hand demos (from `20341be` on).
+- Grey-box view and Level 1 (`20341be`, `8221c9d`), bottle swap animation (`04935bc`), potion look and pour (`d9eebd4`).
+- Level 2 (`e2b8aa0`); fusion, Undo, Restart, loss reasons and Level 3 (`d8b199a`).
+- Hand demos (`8dbb298`, `17fca7b`), per-tester comments logged (`fc5c3e3`), bump-and-flash (`a7c1119`, `11d7386`).
+- Level layouts were proposed by the AI and checked by the solver; the builder reviewed them by playing.
 
 **Where the AI was wrong**
-- It taught both controls with text only and asked whether that was clear instead of showing the gesture. Playtest 1 showed four players did not read it; the builder asked for visual demos.
-- The bottle swap in its first version was instant, so players could not see a bottle being completed (fixed in `04935bc` after the builder reported it).
-
+- It gave Level 1 blank "Any" bottles. The builder played it and asked for specific colors (`8221c9d`).
+- The first bottle swap was instant, so a completed bottle was not visible. The builder reported it (`04935bc`).
+- It taught the controls with text only. Four testers did not read it, and the builder asked for visual demos (`8dbb298`). Level 2 got a demo only when the builder asked (`17fca7b`).
+- Caught by the AI's own checks before or just after committing: a type error that stopped the view script loading; bottles drawn off center; an edit script with a syntax error whose following test run had only tested the old code; the blocked flash being faintest at the moment of impact (`a7c1119`, fixed in `11d7386`).
