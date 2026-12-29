@@ -10,6 +10,13 @@ Builder's observations, recorded after the twist was chosen.
 - **Fail state / planning:** Some arrows are blocked by others, so they have to be removed in a valid order.
 - **Liked / didn't like:** I liked the simple main mechanic and that difficulty comes from planning the order, not from complicated controls. After understanding it, some levels started feeling repetitive. Another mechanic that changes how players approach the board could make it more interesting.
 
+## Playtest 1 (Session 2): four testers, Testers A-D, on the build with Levels 1-3
+Builder's observations, for the group as a whole (not recorded per tester).
+
+- **Where they got stuck:** they did not intuitively understand that you tap a potion and then tap the bottle, or that you drag one potion onto another to fuse.
+- **What surprised the builder:** none of the four really paid attention to the written instructions. The main problem was understanding the controls, not the mechanics.
+- **Builder's own phone test:** dragging, fusion, bottle filling, Undo, Restart and losing all worked without issues.
+
 | # | Session | Version | What changed | Why (evidence) | Result |
 |---|---|---|---|---|---|
 | 1 | 1 | twist v1 (paper) | Escape genre + exact-size batches into potion bottles. Facing arrows (→ ←) fuse into a new color. Also: shuffling and stacked arrows. | Builder's first idea. | Changed after twist test. |
@@ -24,3 +31,4 @@ Builder's observations, recorded after the twist was chosen.
 | 10 | 2 | v0.1 grey box | Trial: arrows drawn as mini potion bottles with a direction arrow; on a pour they leave the board, fly to the bottle and pour in. | Builder's idea: it should look like pouring liquid into the potions. | To be judged by the builder on the new build. |
 | 11 | 2 | v0.1 grey box | Level 2: bottles of 2 and 3, batches pour together; winning leads to the next level. Laid out so no move order can get stuck. | Spec level plan (batches before fusion); builder approved moving on. Stuck-proof because Restart and Undo are not on screen yet. | To be playtested by the builder. |
 | 12 | 2 | v0.2 grey box | Drag to fuse, Fusions left counter, Undo (2), Restart, loss message with highlight, Level 3 (first fusion). Loss reason now says when a mixed color can no longer be made. | Builder approved fusion with undo and restart. The AI laid Level 3 out so one natural mistake (pouring the needed red) loses, to teach the counter and undo. | To be playtested by the builder. |
+| 13 | 2 | v0.3 grey box | Animated hand demos: tap potion then bottle (Level 1), drag to fuse (Level 3). Hint text shortened. | Playtest 1: none of 4 testers read the instructions; they did not discover tap-then-bottle or drag-to-fuse. | To be retested with a new player. |

@@ -40,6 +40,7 @@ var pressing := false
 var dragging := false
 var pop_cell := -1  # freshly fused cell, for a short bounce
 var pop_time := 0.0
+var demo_time := 0.0
 var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "minis": Array, "time": float}
 
 
@@ -57,6 +58,7 @@ func load_level(index: int) -> void:
 	pressing = false
 	dragging = false
 	pop_cell = -1
+	demo_time = 0.0
 	show_counter = game.board.fusions_left() > 0
 	slots.assign([-1, -1, -1])
 	message = Levels.LEVELS[index]["hint"]
@@ -65,6 +67,9 @@ func load_level(index: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if not tutorial().is_empty():
+		demo_time += delta
+		queue_redraw()
 	if pop_cell >= 0:
 		pop_time += delta
 		if pop_time >= POP_TIME:
@@ -102,6 +107,28 @@ func _reason() -> String:
 		"unused_fusion":
 			return "A fusion was still needed."
 	return "The bottles can't be filled in this order anymore."
+
+
+## What the hand should show now; empty once the player has made the move.
+##   {"tap": [points]}  or  {"drag": [from cell, to cell]}
+func tutorial() -> Dictionary:
+	var demo: Variant = Levels.LEVELS[level_index].get("demo")
+	var board: Board = game.board
+	if demo == null or pressing or game.lost or not swaps.is_empty():
+		return {}
+	if demo is Array:
+		return {"drag": demo} if board.can_fuse(demo[0], demo[1]) else {}
+	if board.filled != 0:
+		return {}
+	for i in board.cells.size():
+		if not board.is_free(i) or (not selected.is_empty() and i != selected[0]):
+			continue
+		for s in slots.size():
+			if slots[s] >= 0 and board.bottles[slots[s]].x == board.color_at(i):
+				var bottle := slot_rect(s).get_center()
+				# Once a potion is picked, only the bottle is left to tap.
+				return {"tap": [bottle] if not selected.is_empty() else [cell_rect(i).get_center(), bottle]}
+	return {}
 
 
 ## Keeps each bottle in its place; a new one takes the slot of a filled one.
@@ -309,8 +336,60 @@ func _draw() -> void:
 	for s in swaps:
 		_draw_pour(s)  # on top of everything
 	_draw_loss()
+	_draw_tutorial()
 	if dragging:
 		_draw_mini(finger, cell_size() * 1.1, COLORS[game.board.color_at(press_cell)], game.board.dir_at(press_cell))
+
+
+func _draw_tutorial() -> void:
+	var demo := tutorial()
+	if demo.is_empty():
+		return
+	if demo.has("drag"):
+		var from := cell_rect(demo["drag"][0]).get_center()
+		var to := cell_rect(demo["drag"][1]).get_center()
+		var t := fmod(demo_time, 2.4)
+		var at := from.lerp(to, smoothstep(0.6, 1.6, t))
+		if t > 0.5 and t < 1.7:  # a see-through copy travels with the finger
+			var cell: int = demo["drag"][0]
+			_draw_mini(at, cell_size(), Color(COLORS[game.board.color_at(cell)], 0.75), game.board.dir_at(cell))
+		if t > 1.6:
+			_draw_ripple(to, (t - 1.6) / 0.5)
+		_draw_hand(at, t > 0.4 and t < 1.6)
+		return
+	var points: Array = demo["tap"]
+	if points.size() == 1:
+		var t := fmod(demo_time, 1.0)
+		_draw_ripple(points[0], (t - 0.3) / 0.5)
+		_draw_hand(points[0], t > 0.3 and t < 0.6)
+		return
+	var t := fmod(demo_time, 2.4)
+	var at: Vector2 = (points[0] as Vector2).lerp(points[1], smoothstep(0.7, 1.4, t))
+	_draw_ripple(points[0], (t - 0.3) / 0.5)
+	_draw_ripple(points[1], (t - 1.5) / 0.5)
+	_draw_hand(at, (t > 0.3 and t < 0.6) or (t > 1.5 and t < 1.8))
+
+
+## A ring spreading from a tap; `age` runs 0 to 1.
+func _draw_ripple(at: Vector2, age: float) -> void:
+	if age > 0.0 and age < 1.0:
+		draw_arc(at, 30.0 + 90.0 * age, 0.0, TAU, 48, Color(1, 1, 1, 1.0 - age), 12.0)
+
+
+## A pointing hand whose fingertip is at `tip`.
+func _draw_hand(tip: Vector2, down: bool) -> void:
+	draw_set_transform(tip, -0.5, Vector2.ONE * (0.88 if down else 1.05))
+	for pass_data in [[Color("1d2233"), 12.0], [Color.WHITE, 0.0]]:
+		var color: Color = pass_data[0]
+		var grow: float = pass_data[1]
+		for part in [[Vector2(0, 28), Vector2(0, 130), 28.0], [Vector2(38, 112), Vector2(38, 140), 24.0],
+				[Vector2(74, 124), Vector2(74, 148), 22.0], [Vector2(-50, 122), Vector2(-14, 168), 22.0],
+				[Vector2(12, 160), Vector2(52, 168), 46.0]]:
+			var radius: float = part[2] + grow
+			draw_circle(part[0], radius, color)
+			draw_circle(part[1], radius, color)
+			draw_line(part[0], part[1], color, radius * 2.0)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _draw_button(rect: Rect2, label: String, enabled: bool) -> void:

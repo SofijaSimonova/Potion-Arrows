@@ -14,6 +14,12 @@ func run() -> void:
 	root.add_child(main)
 	await process_frame
 
+	var demo: Dictionary = main.tutorial()
+	check("level 1 shows potion then bottle", demo.get("tap", []) == [main.cell_rect(9).get_center(), main.slot_rect(0).get_center()])
+	touch(main, main.cell_rect(9).get_center())
+	check("after picking, hand points at the bottle", main.tutorial().get("tap", []) == [main.slot_rect(0).get_center()])
+	touch(main, main.cell_rect(9).get_center())
+
 	touch(main, main.cell_rect(0).get_center())  # red right, blocked at the start
 	check("blocked arrow can't be picked", main.selected.is_empty() and main.message == "That arrow is blocked.")
 	touch(main, main.slot_rect(0).get_center())
@@ -51,6 +57,7 @@ func run() -> void:
 		main._process(main.SWAP_TIME)
 		check("animation finishes", main.swaps.is_empty())
 	check("level is won", main.game.board.is_won())
+	check("hand gone after playing", main.tutorial().is_empty())
 	touch(main, Vector2(540, 960))
 	check("tap after winning opens level 2", main.level_index == 1 and main.game.board.arrow_count() == 9)
 
@@ -70,6 +77,7 @@ func run() -> void:
 	check("level 2 is won", main.game.board.is_won())
 	touch(main, Vector2(540, 960))
 	check("level 3 follows", main.level_index == 2 and main.show_counter)
+	check("level 3 shows the drag", main.tutorial().get("drag", []) == [4, 5])
 
 	drag(main, 4, 13)
 	check("far potions don't fuse", main.game.board.arrow_count() == 5 and main.message.begins_with("Only side-by-side"))
@@ -87,6 +95,7 @@ func run() -> void:
 	drag(main, 4, 5)
 	check("drag fuses into purple", main.game.board.cells[4] == -1 and main.game.board.color_at(5) == 3
 			and main.game.board.fusions_left() == 0)
+	check("drag demo gone after fusing", main.tutorial().is_empty())
 	touch(main, main.restart_rect().get_center())
 	check("restart resets board and undos", main.game.board.arrow_count() == 5 and main.game.undos_left == 2)
 

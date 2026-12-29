@@ -31,3 +31,19 @@ Raw and honest. One block per session. No API keys, private information or other
 
 **After closing the session:** the builder added their Arrows – Puzzle Escape observations; the AI recorded them in `iterations.md`.
 - Correction: the AI first recorded an unverified claim (that a wrong removal order can make an Arrows level impossible) as an observation, and only then questioned it. The builder had it removed: removing an arrow only creates space.
+
+## Session 2
+**Key prompts (condensed)**
+- Fix the reference-game note: it must not present an unverified claim as observed.
+- Bottles need specific colors; filled bottles should visibly fill, leave and be replaced.
+- Idea: arrows as mini potion bottles that pour into the big ones.
+- Level 2 with batch selection; then fusion, Level 3, Undo and Restart.
+- After 4 playtesters: replace reliance on text with a visual pointer showing tap-then-bottle and drag-to-fuse.
+
+**What the AI produced**
+- Grey-box view, Levels 1-3, pour and bottle animations, fusion, Undo/Restart, loss messages, hand demos (from `20341be` on).
+
+**Where the AI was wrong**
+- It taught both controls with text only and asked whether that was clear instead of showing the gesture. Playtest 1 showed four players did not read it; the builder asked for visual demos.
+- The bottle swap in its first version was instant, so players could not see a bottle being completed (fixed in `04935bc` after the builder reported it).
+

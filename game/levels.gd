@@ -4,7 +4,8 @@ extends RefCounted
 const LEVELS: Array[Dictionary] = [
 	{
 		# Escape and color match; no order of moves can get stuck. Chain: red up -> yellow left -> blue down -> red right.
-		"hint": "Tap an arrow with a clear path,\nthen the bottle of its color.",
+		"hint": "Tap a potion, then its bottle.",
+		"demo": "tap",
 		"grid": [
 			"R> .  .  Bv",
 			".  .  .  .",
@@ -28,7 +29,8 @@ const LEVELS: Array[Dictionary] = [
 	{
 		# First fusion. Either drag direction wins. Pouring the upward red into the red
 		# bottle loses: no red is left next to the blue to make purple.
-		"hint": "Drag a potion onto its neighbor to fuse.\nRed + blue = purple.",
+		"hint": "Drag to mix: red + blue = purple.",
+		"demo": [4, 5],  # drag cell 4 onto cell 5
 		"grid": [
 			"Y< .  .  .",
 			"R^ B^ .  R<",
