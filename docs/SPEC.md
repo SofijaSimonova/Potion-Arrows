@@ -1,4 +1,4 @@
-# Spec: arrows, bottles, fusion (draft 2, for review)
+# Spec: arrows, bottles, fusion (draft 3, for review)
 
 **The player solves:** which colors to create, which cells to empty, and how to group free arrows into exact amounts for the bottles in front of them.
 
@@ -26,7 +26,7 @@ Mixed colors cannot fuse again.
 
 **At 0, fusing is blocked.** Dragging onto a neighbor bounces back with "No fusions left: every arrow is needed for a bottle."
 
-**A fusion too early, or onto the wrong cell.** The counter can't catch this, so after **every move** the solver checks whether the level can still be won. If it can't, the game says so at once, says why, and offers **Take back** (that one move) or **Restart**. Because the warning comes right after the move that caused it, taking it back always returns a winnable board.
+**A fusion too early, or onto the wrong cell.** The counter can't catch this, so after **every move** the solver checks whether the level can still be won. If it can't, the game says so at once, says why, and stops accepting moves. Only **Undo** or **Restart** work from there.
 
 | Why it is lost | Message | Highlight |
 |---|---|---|
@@ -36,6 +36,13 @@ Mixed colors cannot fuse again.
 | Anything else | "The bottles can't be filled in this order anymore." | bottle queue |
 
 The first three are exact reasons. The last one is honest but general. If the solver hits its search limit, the game shows nothing rather than guess.
+
+## Undo
+- **2 per level**, with the number left always on screen.
+- Reverses the last move, fill or fuse: arrows, bottles, queue and fusion counter all return. Using it twice goes back two moves.
+- Works after any move, not only a losing one. It is off before the first move, at 0 left and after winning.
+- **Restart** resets the level and gives both undos back.
+- Because moves stop as soon as a level is lost, one undo always returns a winnable board. With 0 undos left, the only option is Restart, and the message still says why.
 
 ## End of level
 - **Win:** every bottle is filled and the board is empty.
@@ -57,8 +64,7 @@ The first three are exact reasons. The last one is honest but general. If the so
 | 5 | Combined | Blank bottles, several fusions, tight order |
 
 ## Out of scope
-Shuffling, stacked arrows, fusing mixed colors, multi-step undo, endless mode.
+Shuffling, stacked arrows, fusing mixed colors, unlimited undo, endless mode.
 
 ## Open questions for the builder
-1. **Take back after a losing move:** keep it (suggested, but it makes trial and error easier), or only explain and Restart?
-2. **Counter wording:** "Fusions left", or "Fusions needed" to make clear they must all be used?
+1. **Counter wording:** "Fusions left" (current), or "Fusions needed" to make clear they must all be used?

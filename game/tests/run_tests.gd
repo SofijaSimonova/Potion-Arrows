@@ -3,6 +3,7 @@ extends SceneTree
 
 const Board := preload("res://core/board.gd")
 const Solver := preload("res://core/solver.gd")
+const GameState := preload("res://core/game_state.gd")
 
 var failures := 0
 
@@ -60,6 +61,25 @@ func _init() -> void:
 	unused.fill(0, [0])
 	unused.fill(1, [1])
 	check("reason: unused fusion", Solver.new().explain(unused)["code"] == "unused_fusion")
+
+	var game := GameState.new()
+	game.start(deadlock)
+	check("nothing to undo at the start", not game.undo() and game.undos_left == 2)
+	check("losing move is flagged", game.play({"from": 3, "to": 0}) and game.lost)
+	check("no moves once lost", not game.play({"bottle": 0, "cells": [2]}))
+	check("undo restores board and counter", game.undo() and not game.lost \
+			and game.board.cells == make(deadlock).cells and game.board.fusions_left() == 1)
+	check("undo costs one use", game.undos_left == 1)
+	game.play({"from": 0, "to": 3})
+	game.play({"bottle": 0, "cells": [2]})
+	check("undo restores a filled bottle", game.undo() and game.board.filled == 0 and game.undos_left == 0)
+	check("no third undo", not game.can_undo() and not game.undo())
+	game.restart()
+	check("restart gives both undos back", game.undos_left == 2 and game.board.cells == make(deadlock).cells)
+	game.play({"from": 0, "to": 3})
+	game.play({"bottle": 0, "cells": [2]})
+	game.play({"bottle": 1, "cells": [3]})
+	check("no undo after winning", game.board.is_won() and not game.can_undo())
 
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)
