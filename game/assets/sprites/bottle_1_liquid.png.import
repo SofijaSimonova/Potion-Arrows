@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://di58ayf7i1l7f"
-path="res://.godot/imported/background.png-a3ea5a620ba9fcb638e403ea9a11b249.ctex"
+uid="uid://bw3x82trumc0m"
+path="res://.godot/imported/bottle_1_liquid.png-9d30a6899e5853b6c041ed85a60f1e50.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/background/background.png"
-dest_files=["res://.godot/imported/background.png-a3ea5a620ba9fcb638e403ea9a11b249.ctex"]
+source_file="res://assets/sprites/bottle_1_liquid.png"
+dest_files=["res://.godot/imported/bottle_1_liquid.png-9d30a6899e5853b6c041ed85a60f1e50.ctex"]
 
 [params]
 

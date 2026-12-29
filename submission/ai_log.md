@@ -61,3 +61,8 @@ Raw and honest. One block per session. No API keys, private information or other
 - Its second Level 5 (`0361435`) removed the confusion but went too far: only one color combination, so the builder found it predictable. The AI had optimized for the last complaint and dropped the choice.
 - While searching for the third, one file write was rejected and the AI ran the old search for 8 minutes before noticing; an earlier edit script also stopped halfway and its passing tests were for the old level. Both were caught from the output and redone.
 - After the builder asked for an orange bottle and more potions, the AI started another long search for its own reading of the request (adding a second purple too). The builder stopped it and stated the requirement: orange, purple, green and "any" bottles, harder than Level 4.
+
+**Art (branch `art`)**
+- The builder generated the background and bottle images with ChatGPT and asked for inspection and a plan before any change. The AI sliced them with `art_source/prepare.py` and drew the liquid, labels and arrow in Godot.
+- The AI had committed the builder's new art files without noticing them (`78323bd`) and reported it.
+- Its first version drew the liquid behind the glass, which washed out the colors; caught in its own screenshots and fixed before commit.

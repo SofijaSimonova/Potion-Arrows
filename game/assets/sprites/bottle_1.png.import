@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cv34nmqxxky7t"
-path="res://.godot/imported/potions type by size.png-4bd0631bcbbefb833c8fb8f598c0f148.ctex"
+uid="uid://c78ot2y6xcqpu"
+path="res://.godot/imported/bottle_1.png-a753a7f9395024637e9a03d0f655badb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/bottles/potions type by size.png"
-dest_files=["res://.godot/imported/potions type by size.png-4bd0631bcbbefb833c8fb8f598c0f148.ctex"]
+source_file="res://assets/sprites/bottle_1.png"
+dest_files=["res://.godot/imported/bottle_1.png-a753a7f9395024637e9a03d0f655badb.ctex"]
 
 [params]
 

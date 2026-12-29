@@ -1,5 +1,5 @@
 extends Node2D
-## Grey-box view and touch input. All rules live in core/.
+## View and touch input. All rules live in core/. Art: ChatGPT, sliced by art_source/prepare.py.
 
 const GameState := preload("res://core/game_state.gd")
 const Board := preload("res://core/board.gd")
@@ -11,6 +11,15 @@ const COLORS: Array[Color] = [
 	Color("9b59d0"), Color("30a46c"), Color("f2802e"),  # purple, green, orange
 ]
 const BLANK_COLOR := Color("8b93a7")
+const POTION := preload("res://assets/sprites/potion.png")
+const POTION_LIQUID := preload("res://assets/sprites/potion_liquid.png")
+const ARROW := preload("res://assets/sprites/arrow.png")
+const BOTTLES: Array[Texture2D] = [preload("res://assets/sprites/bottle_1.png"),
+		preload("res://assets/sprites/bottle_2.png"), preload("res://assets/sprites/bottle_3.png")]
+const BOTTLE_LIQUIDS: Array[Texture2D] = [preload("res://assets/sprites/bottle_1_liquid.png"),
+		preload("res://assets/sprites/bottle_2_liquid.png"), preload("res://assets/sprites/bottle_3_liquid.png")]
+const BOTTLE_SCALE := 260.0 / 340.0  # the large bottle is 260 tall; the others keep proportion
+const LABEL_HEIGHT := 96.0
 const COLOR_NAMES: Array[String] = ["red", "blue", "yellow", "purple", "green", "orange"]
 const WARNING := Color("ff6b6b")
 const POP_TIME := 0.25
@@ -42,6 +51,7 @@ var pressing := false
 var dragging := false
 var pop_cell := -1  # freshly fused cell, for a short bounce
 var pop_time := 0.0
+var _liquid_bounds := {}  # mask texture -> the rows and columns it covers
 var demo_time := 0.0
 var bump := {}  # a tapped blocked potion: {"cell", "blocker", "time"}
 var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "minis": Array, "time": float}
@@ -354,7 +364,7 @@ func _exit_point(i: int) -> Vector2:
 
 func _draw() -> void:
 	var size := get_viewport_rect().size
-	draw_rect(Rect2(Vector2.ZERO, size), Color("1d2233"))
+	_draw_board_panel()
 	_text("Level %d" % (level_index + 1), Vector2(0, 130), size.x, 72)
 	_text(message, Vector2(0, 220), size.x, 44)
 	_draw_button(undo_rect(), "Undo (%d)" % game.undos_left, game.can_undo())
@@ -481,7 +491,7 @@ func _draw_loss() -> void:
 
 func _draw_cell(i: int) -> void:
 	var rect := cell_rect(i).grow(-8.0)
-	draw_rect(rect, Color("2a3148"))
+	draw_rect(rect, Color(1, 1, 1, 0.08))
 	if game.board.cells[i] == Board.EMPTY:
 		return
 	if i in selected:
@@ -501,29 +511,32 @@ func _draw_cell(i: int) -> void:
 
 ## A little potion bottle with its escape direction on the front.
 func _draw_mini(center: Vector2, size: float, color: Color, dir: int, tilt := 0.0) -> void:
+	var height := size * 0.96
+	var width := height * POTION.get_width() / POTION.get_height()
+	var box := Rect2(-width / 2.0, -height / 2.0, width, height)
 	draw_set_transform(center, tilt)
-	var body := PackedVector2Array()
-	for point: Vector2 in [Vector2(-0.13, -0.24), Vector2(0.13, -0.24), Vector2(0.36, -0.08), Vector2(0.36, 0.36),
-			Vector2(0.27, 0.44), Vector2(-0.27, 0.44), Vector2(-0.36, 0.36), Vector2(-0.36, -0.08)]:
-		body.append(point * size)
-	draw_rect(Rect2(Vector2(-0.13, -0.36) * size, Vector2(0.26, 0.13) * size), color.darkened(0.2))  # neck
-	draw_rect(Rect2(Vector2(-0.16, -0.45) * size, Vector2(0.32, 0.1) * size), Color("b98a5a"))  # cork
-	draw_colored_polygon(body, color)
-	body.append(body[0])
-	draw_polyline(body, color.lightened(0.6), size * 0.025)
-	var forward := Vector2(Board.STEPS[dir])
-	var side := forward.orthogonal()
-	var middle := Vector2(0, 0.14) * size
-	var reach := size * 0.23
-	var head := PackedVector2Array([
-		middle + forward * reach,
-		middle - forward * reach * 0.6 + side * reach * 0.85,
-		middle - forward * reach * 0.6 - side * reach * 0.85,
-	])
-	draw_colored_polygon(head, Color.WHITE)
-	head.append(head[0])
-	draw_polyline(head, Color(0, 0, 0, 0.45), size * 0.025)
+	draw_texture_rect(POTION, box, false, Color(1, 1, 1, color.a))
+	# Over the glass but inside its outline, so the color stays strong.
+	_draw_liquid(POTION_LIQUID, box, 0.86, Color(color, color.a * 0.85))
+	# The arrow sits on the belly and turns with the bottle.
+	var side := width * 0.56
+	var turn := Vector2.UP.angle_to(Vector2(Board.STEPS[dir]))
+	draw_set_transform(center + Vector2(0, height * 0.17).rotated(tilt), tilt + turn)
+	draw_texture_rect(ARROW, Rect2(-side / 2.0, -side / 2.0, side, side), false, Color(1, 1, 1, color.a))
 	draw_set_transform(Vector2.ZERO)
+
+
+## Draws the lower part (`level` 0 to 1) of a bottle's inside, tinted.
+func _draw_liquid(mask: Texture2D, box: Rect2, level: float, color: Color) -> void:
+	if level <= 0.0:
+		return
+	if not _liquid_bounds.has(mask):
+		_liquid_bounds[mask] = mask.get_image().get_used_rect()
+	var used: Rect2i = _liquid_bounds[mask]
+	var rows := used.size.y * minf(level, 1.0)
+	var source := Rect2(0, used.end.y - rows, mask.get_width(), rows)
+	var scale := box.size / mask.get_size()
+	draw_texture_rect_region(mask, Rect2(box.position + source.position * scale, source.size * scale), source, color)
 
 
 ## The mini bottles on their way into slot s, and the stream while they pour.
@@ -533,7 +546,7 @@ func _draw_pour(s: int) -> void:
 	if time >= POUR_AT + FILL_TIME:
 		return
 	var rect := slot_rect(s)
-	var mouth := Vector2(rect.get_center().x, rect.position.y)
+	var mouth := Vector2(rect.get_center().x, _bottle_box(rect, swap["info"].y).position.y)
 	var count: int = swap["minis"].size()
 	var size := cell_size() * (0.8 if count == 1 else 0.6)
 	for n in count:
@@ -578,28 +591,53 @@ func _draw_swap(s: int) -> void:
 		_draw_bottle(rect, game.board.bottles[slots[s]])
 
 
-## `level` is how full the bottle is, 0 to 1.
+## Where the glass goes inside a slot: standing on its label.
+func _bottle_box(rect: Rect2, takes: int) -> Rect2:
+	var size := BOTTLES[takes - 1].get_size() * BOTTLE_SCALE
+	return Rect2(Vector2(rect.get_center().x - size.x / 2.0, rect.end.y - LABEL_HEIGHT + 16.0 - size.y), size)
+
+
+## `level` is how full the bottle is, 0 to 1. The label says what goes in it.
 func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COLOR) -> void:
 	var color := BLANK_COLOR if info.x == Board.BLANK else COLORS[info.x]
-	var neck := Rect2(rect.position.x + 60.0, rect.position.y, 80.0, 60.0)
-	var body := Rect2(rect.position.x, rect.position.y + 60.0, rect.size.x, rect.size.y - 60.0)
-	draw_rect(neck, color, false, 10.0)
-	draw_rect(body, Color(color, 0.25))
-	var height := body.size.y * level
-	draw_rect(Rect2(body.position.x, body.end.y - height, body.size.x, height), liquid)
-	draw_rect(body, color, false, 10.0)
-	if level >= 1.0:  # full: a tick replaces the dots
-		var middle := body.get_center()
-		draw_polyline(PackedVector2Array([middle + Vector2(-50, 0), middle + Vector2(-12, 40),
-				middle + Vector2(55, -40)]), Color.WHITE, 18.0)
-		return
-	if info.x >= 3:
-		_draw_recipe(Vector2(body.get_center().x, body.position.y + 55.0), info.x)
+	var box := _bottle_box(rect, info.y)
+	draw_texture_rect(BOTTLES[info.y - 1], box, false)
+	_draw_liquid(BOTTLE_LIQUIDS[info.y - 1], box, level, Color(liquid, 0.85))
+	var label := Rect2(rect.get_center().x - 90.0, rect.end.y - LABEL_HEIGHT + 22.0, 180.0, LABEL_HEIGHT)
+	_draw_plate(label, color.darkened(0.3), color.lightened(0.45))
+	var middle := label.get_center()
+	var dots_at := middle
 	if info.x == Board.BLANK:
-		_text("ANY", Vector2(body.position.x, body.position.y + 80.0), body.size.x, 48)
-	# One dot per arrow the bottle takes.
+		_text("ANY", Vector2(label.position.x, label.position.y + 42.0), label.size.x, 40)
+		dots_at.y += 24.0
+	elif info.x >= 3:
+		_draw_recipe(middle - Vector2(0, 20.0), info.x)
+		dots_at.y += 26.0
+	# One dot per potion the bottle takes.
 	for n in info.y:
-		draw_circle(body.get_center() + Vector2((n - (info.y - 1) / 2.0) * 56.0, 50.0), 20.0, Color.WHITE)
+		var at := dots_at + Vector2((n - (info.y - 1) / 2.0) * 40.0, 0)
+		draw_circle(at, 15.0, Color("140f2e"))
+		draw_circle(at, 11.0, Color.WHITE)
+	if level >= 1.0:  # full: a tick on the glass
+		var at := box.get_center() + Vector2(0, box.size.y * 0.12)
+		var tick := PackedVector2Array([at + Vector2(-34, 0), at + Vector2(-8, 28), at + Vector2(38, -28)])
+		draw_polyline(tick, Color("140f2e"), 22.0)
+		draw_polyline(tick, Color.WHITE, 12.0)
+
+
+func _draw_plate(rect: Rect2, fill: Color, edge: Color) -> void:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(5)
+	style.set_corner_radius_all(22)
+	draw_style_box(style, rect)
+
+
+## A soft dark panel so the board stands out from the room behind it.
+func _draw_board_panel() -> void:
+	var board := Rect2(cell_rect(0).position, Vector2(game.board.width, game.board.height) * cell_size())
+	_draw_plate(board.grow(14.0), Color(0.06, 0.05, 0.13, 0.7), Color(0.55, 0.45, 0.85, 0.45))
 
 
 ## The two colors that make a mixed one, as "dot + dot" on its bottle.
@@ -608,12 +646,12 @@ func _draw_recipe(center: Vector2, color: int) -> void:
 		for b in range(a + 1, 3):
 			if Board.mix(a, b) != color:
 				continue
-			for pair in [[a, -52.0], [b, 52.0]]:
+			for pair in [[a, -36.0], [b, 36.0]]:
 				var at := center + Vector2(pair[1], 0)
-				draw_circle(at, 30.0, Color.WHITE)
-				draw_circle(at, 24.0, COLORS[pair[0]])
-			draw_line(center + Vector2(-13, 0), center + Vector2(13, 0), Color.WHITE, 8.0)
-			draw_line(center + Vector2(0, -13), center + Vector2(0, 13), Color.WHITE, 8.0)
+				draw_circle(at, 20.0, Color.WHITE)
+				draw_circle(at, 16.0, COLORS[pair[0]])
+			draw_line(center + Vector2(-9, 0), center + Vector2(9, 0), Color.WHITE, 6.0)
+			draw_line(center + Vector2(0, -9), center + Vector2(0, 9), Color.WHITE, 6.0)
 
 
 func _draw_next() -> void:
@@ -628,4 +666,6 @@ func _draw_next() -> void:
 
 
 func _text(text: String, at: Vector2, width: float, font_size: int) -> void:
+	draw_multiline_string_outline(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
+			-1, 10, Color(0.05, 0.04, 0.1))
 	draw_multiline_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size)
