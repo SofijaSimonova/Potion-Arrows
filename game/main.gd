@@ -14,6 +14,7 @@ const BLANK_COLOR := Color("8b93a7")
 const COLOR_NAMES: Array[String] = ["red", "blue", "yellow", "purple", "green", "orange"]
 const WARNING := Color("ff6b6b")
 const POP_TIME := 0.25
+const BEAT := 0.9  # seconds per tap in the hand demo
 
 # A pour: minis leave the board, fly over and tip in while the liquid rises; the full
 # bottle holds with a tick and leaves; then the next one arrives.
@@ -120,14 +121,25 @@ func tutorial() -> Dictionary:
 		return {"drag": demo} if board.can_fuse(demo[0], demo[1]) else {}
 	if board.filled != 0:
 		return {}
-	for i in board.cells.size():
-		if not board.is_free(i) or (not selected.is_empty() and i != selected[0]):
-			continue
+	# First try to finish what the player has picked; otherwise start over.
+	for picked: Array in [selected, []]:
 		for s in slots.size():
-			if slots[s] >= 0 and board.bottles[slots[s]].x == board.color_at(i):
-				var bottle := slot_rect(s).get_center()
-				# Once a potion is picked, only the bottle is left to tap.
-				return {"tap": [bottle] if not selected.is_empty() else [cell_rect(i).get_center(), bottle]}
+			if slots[s] < 0:
+				continue
+			var info: Vector2i = board.bottles[slots[s]]
+			var points: Array[Vector2] = []
+			var fits := picked.size() <= info.y
+			for i: int in picked:
+				fits = fits and board.color_at(i) == info.x
+			if not fits:
+				continue
+			for i in board.cells.size():
+				if picked.size() + points.size() < info.y and i not in picked \
+						and board.is_free(i) and board.color_at(i) == info.x:
+					points.append(cell_rect(i).get_center())
+			if picked.size() + points.size() == info.y:
+				points.append(slot_rect(s).get_center())  # the bottle comes last
+				return {"tap": points}
 	return {}
 
 
@@ -249,7 +261,8 @@ func _tap_cell(i: int) -> void:
 			selected.clear()
 		if selected.size() < 3:
 			selected.append(i)
-	message = "" if selected.is_empty() else "%d picked. Tap a bottle." % selected.size()
+	demo_time = 0.0
+	message = "" if selected.is_empty() else "%d picked. Match the bottle's dots." % selected.size()
 
 
 func _tap_bottle(s: int) -> void:
@@ -357,17 +370,22 @@ func _draw_tutorial() -> void:
 			_draw_ripple(to, (t - 1.6) / 0.5)
 		_draw_hand(at, t > 0.4 and t < 1.6)
 		return
+	# One beat per tap: travel there, then press. Potions stay lit, as real picks do.
 	var points: Array = demo["tap"]
-	if points.size() == 1:
-		var t := fmod(demo_time, 1.0)
-		_draw_ripple(points[0], (t - 0.3) / 0.5)
-		_draw_hand(points[0], t > 0.3 and t < 0.6)
-		return
-	var t := fmod(demo_time, 2.4)
-	var at: Vector2 = (points[0] as Vector2).lerp(points[1], smoothstep(0.7, 1.4, t))
-	_draw_ripple(points[0], (t - 0.3) / 0.5)
-	_draw_ripple(points[1], (t - 1.5) / 0.5)
-	_draw_hand(at, (t > 0.3 and t < 0.6) or (t > 1.5 and t < 1.8))
+	var t := fmod(demo_time, points.size() * BEAT + 0.6)
+	var k := mini(int(t / BEAT), points.size() - 1)
+	var local := t - k * BEAT
+	var at: Vector2 = points[k]
+	if k > 0:
+		at = (points[k - 1] as Vector2).lerp(at, smoothstep(0.0, 0.4, local))
+	for j in points.size() - 1:
+		if t > j * BEAT + 0.5:
+			var side := cell_size() - 16.0
+			var lit := Rect2((points[j] as Vector2) - Vector2(side, side) / 2.0, Vector2(side, side))
+			draw_rect(lit, Color(1, 1, 1, 0.18))
+			draw_rect(lit, Color.WHITE, false, 12.0)
+	_draw_ripple(points[k], (local - 0.45) / 0.4)
+	_draw_hand(at, local > 0.45 and local < 0.75)
 
 
 ## A ring spreading from a tap; `age` runs 0 to 1.

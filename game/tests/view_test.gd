@@ -61,6 +61,19 @@ func run() -> void:
 	touch(main, Vector2(540, 960))
 	check("tap after winning opens level 2", main.level_index == 1 and main.game.board.arrow_count() == 9)
 
+	var at := func(cell: int) -> Vector2: return main.cell_rect(cell).get_center()
+	var red: Vector2 = main.slot_rect(0).get_center()
+	check("level 2 shows two picks then the bottle", main.tutorial().get("tap", []) == [at.call(5), at.call(8), red])
+	touch(main, at.call(8))
+	check("after one pick, the other then the bottle", main.tutorial().get("tap", []) == [at.call(5), red])
+	touch(main, at.call(5))
+	check("after both, only the bottle", main.tutorial().get("tap", []) == [red])
+	touch(main, at.call(5))
+	touch(main, at.call(8))
+	touch(main, at.call(3))  # a yellow can't fill anything yet
+	check("wrong start shows the red demo again", main.tutorial().get("tap", []) == [at.call(5), at.call(8), red])
+	touch(main, at.call(3))
+
 	pour(main, [5], 0)  # one red into a bottle of 2
 	check("too few potions is refused", main.game.board.arrow_count() == 9 and main.message.begins_with("This bottle takes exactly 2"))
 	touch(main, main.cell_rect(5).get_center())

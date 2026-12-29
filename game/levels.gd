@@ -17,7 +17,8 @@ const LEVELS: Array[Dictionary] = [
 	{
 		# Batches of 2 and 3; no order of moves can get stuck. Red unlocks blue, blue
 		# unlocks the third yellow, yellow unlocks the last two reds.
-		"hint": "Bigger bottles: pick 2 or 3 potions\nof one color, then tap the bottle.",
+		"hint": "Pick as many potions as the dots.",
+		"demo": "tap",
 		"grid": [
 			".  .  R> Y^",
 			"B> R^ .  .",
