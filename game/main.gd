@@ -5,6 +5,7 @@ const GameState := preload("res://core/game_state.gd")
 const Board := preload("res://core/board.gd")
 const Levels := preload("res://levels.gd")
 const Solver := preload("res://core/solver.gd")
+const Fx := preload("res://fx.gd")
 
 const COLORS: Array[Color] = [
 	Color("e5484d"), Color("3b82f6"), Color("f5c518"),  # red, blue, yellow
@@ -18,6 +19,10 @@ const BOTTLES: Array[Texture2D] = [preload("res://assets/sprites/bottle_1.png"),
 		preload("res://assets/sprites/bottle_2.png"), preload("res://assets/sprites/bottle_3.png")]
 const BOTTLE_LIQUIDS: Array[Texture2D] = [preload("res://assets/sprites/bottle_1_liquid.png"),
 		preload("res://assets/sprites/bottle_2_liquid.png"), preload("res://assets/sprites/bottle_3_liquid.png")]
+const BOTTLE_OPEN: Array[Texture2D] = [preload("res://assets/sprites/bottle_1_open.png"),
+		preload("res://assets/sprites/bottle_2_open.png"), preload("res://assets/sprites/bottle_3_open.png")]
+const BOTTLE_CORKS: Array[Texture2D] = [preload("res://assets/sprites/bottle_1_cork.png"),
+		preload("res://assets/sprites/bottle_2_cork.png"), preload("res://assets/sprites/bottle_3_cork.png")]
 const TALLEST := 478.0  # size 3: any taller and neighbouring bottles would touch
 const LABEL_HEIGHT := 96.0
 # The next bottle waits in the right corner, faded, with a third of it past the edge.
@@ -37,8 +42,10 @@ const EXIT_TIME := 0.25
 const FLY_TIME := 0.3
 const POUR_AT := EXIT_TIME + FLY_TIME
 const POUR_TILT := 2.2  # radians: neck pointing down and right
-const FILL_TIME := 0.45
-const HOLD_TIME := 0.35
+const FILL_TIME := 0.7
+const HOLD_TIME := 0.7  # full: cork back in, glow, cork pops off
+const CORK_BACK := 0.18  # after filling, the cork drops back into the neck
+const POP_AT := 0.35  # after filling, it pops off with a burst of sparks
 const MOVE_TIME := 0.35
 const SWAP_TIME := POUR_AT + FILL_TIME + HOLD_TIME + MOVE_TIME * 2.0
 
@@ -613,21 +620,66 @@ func _draw_pour(s: int) -> void:
 			at = pouring_from
 			width = size
 			tilt = lean
-			draw_line(tip, mouth + Vector2(0, 70.0), swap["liquid"], 16.0)
+			var box := _bottle_box(rect, swap["info"].y)
+			var into := Vector2(mouth.x, Fx.surface_y(BOTTLE_LIQUIDS[swap["info"].y - 1], box, _fill_level(time)))
+			draw_line(tip, mouth + Vector2(0, 20.0), swap["liquid"], 16.0)
+			draw_line(mouth + Vector2(0, 20.0), into, Color(swap["liquid"], 0.8), 10.0)
 		_draw_mini(at, width, swap["liquid"], potion["dir"], tilt)
 
 
-## The filled bottle: it fills, holds with its tick, then drops off the screen.
+func _fill_level(time: float) -> float:
+	return smoothstep(0.0, 1.0, (time - POUR_AT) / FILL_TIME)
+
+
+## Where the cork is during a pour: {} while it sits in the neck. "at" is in bottle sizes.
+func _cork_at(time: float) -> Dictionary:
+	var since_full := time - POUR_AT - FILL_TIME
+	var aside := Vector2(0.4, -0.08)  # lifted beside the mouth while pouring
+	if time < EXIT_TIME:
+		return {}
+	if since_full < 0.0:
+		var t := smoothstep(0.0, 1.0, (time - EXIT_TIME) / FLY_TIME)
+		return {"at": aside * t, "angle": 0.45 * t, "alpha": 1.0}
+	if since_full < CORK_BACK:
+		var t := pow(since_full / CORK_BACK, 2.0)
+		return {"at": aside * (1.0 - t), "angle": 0.45 * (1.0 - t), "alpha": 1.0}
+	if since_full < POP_AT:
+		return {}
+	var t := (since_full - POP_AT) / 0.6
+	var up := 1.0 - pow(1.0 - minf(t, 1.0), 3.0)
+	return {"at": Vector2(0.3 * t, -0.3 * up), "angle": 3.5 * up, "alpha": clampf(2.0 - t * 2.0, 0.0, 1.0)}
+
+
+## The filled bottle: it fills, glows, pops its cork and drops off the screen.
 func _draw_swap(s: int) -> void:
 	var swap: Dictionary = swaps[s]
 	var time: float = swap["time"]
-	if time >= SLIDE_AT + MOVE_TIME:
-		return
 	var rect := slot_rect(s)
-	var below := get_viewport_rect().size.y - rect.position.y  # just off the screen
-	var out := clampf((time - SLIDE_AT) / MOVE_TIME, 0.0, 1.0)
-	rect.position.y += below * out * out
-	_draw_bottle(rect, swap["info"], clampf((time - POUR_AT) / FILL_TIME, 0.0, 1.0), swap["liquid"])
+	var takes: int = swap["info"].y
+	var home := _bottle_box(rect, takes)
+	var since_full := time - POUR_AT - FILL_TIME
+	var mouth := Vector2(home.get_center().x, home.position.y + home.size.y * 0.06)
+	if time < SLIDE_AT + MOVE_TIME:
+		if since_full > 0.0 and time < SLIDE_AT:
+			var light := sin(PI * clampf(since_full / HOLD_TIME, 0.0, 1.0))
+			Fx.glow(self, home.grow(home.size.x * 0.55), Color(swap["liquid"].lightened(0.35), light))
+		var out := clampf((time - SLIDE_AT) / MOVE_TIME, 0.0, 1.0)
+		var below := get_viewport_rect().size.y - rect.position.y  # just off the screen
+		rect.position.y += below * out * out - 30.0 * sin(PI * minf(out * 3.0, 1.0))  # a hop, then down
+		_draw_bottle(rect, swap["info"], _fill_level(time), swap["liquid"], 0.0, _cork_at(time), time)
+	elif since_full >= POP_AT:
+		_draw_cork(home, takes, _cork_at(time))  # the cork is still in the air
+	Fx.sparks(self, mouth, home.size.x * 1.1, swap["liquid"], (since_full - POP_AT) / 0.55)
+
+
+func _draw_cork(box: Rect2, takes: int, cork: Dictionary) -> void:
+	if cork["alpha"] <= 0.0:
+		return
+	var pivot := Vector2(box.get_center().x, box.position.y + box.size.y * 0.07)
+	draw_set_transform(pivot + cork["at"] * box.size, cork["angle"])
+	draw_texture_rect(BOTTLE_CORKS[takes - 1], Rect2(box.position - pivot, box.size), false,
+			Color(1, 1, 1, cork["alpha"]))
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The preview bottle on its way into slot s.
@@ -666,12 +718,19 @@ func _bottle_box(rect: Rect2, takes: int) -> Rect2:
 ## `level` is how full the bottle is, 0 to 1. The label says what goes in it. `waiting` 1
 ## is the bottle in the corner: faded, with a label as wide as the glass so that the
 ## screen edge cuts both in the same place.
-func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COLOR, waiting := 0.0) -> void:
+func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COLOR, waiting := 0.0,
+		cork := {}, time := 0.0) -> void:
 	var color := BLANK_COLOR if info.x == Board.BLANK else COLORS[info.x]
 	var box := _bottle_box(rect, info.y)
 	var alpha := lerpf(1.0, PREVIEW_ALPHA, waiting)
-	draw_texture_rect(BOTTLES[info.y - 1], box, false, Color(1, 1, 1, alpha))
-	_draw_liquid(BOTTLE_LIQUIDS[info.y - 1], box, level, Color(liquid, 0.85 * alpha))
+	var glass := BOTTLES if cork.is_empty() else BOTTLE_OPEN
+	draw_texture_rect(glass[info.y - 1], box, false, Color(1, 1, 1, alpha))
+	if level > 0.0:
+		var mask := BOTTLE_LIQUIDS[info.y - 1]
+		Fx.liquid(self, mask, box, level, Color(liquid, 0.85 * alpha), time)
+		Fx.bubbles(self, mask, box, level, time, clampf((POUR_AT + FILL_TIME + HOLD_TIME - time) * 3.0, 0.0, 1.0))
+	if not cork.is_empty():
+		_draw_cork(box, info.y, cork)
 	var width := lerpf(180.0, box.size.x, waiting)
 	var label := Rect2(rect.get_center().x - width / 2.0, rect.end.y - LABEL_HEIGHT + 22.0, width, LABEL_HEIGHT)
 	_draw_plate(label, Color(color.darkened(0.3), alpha), Color(color.lightened(0.45), alpha))
