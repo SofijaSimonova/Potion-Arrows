@@ -28,3 +28,5 @@ Raw and honest. One block per session. No API keys, private information or other
 - It praised the original facing-arrows fusion as the strongest part and did not see that fusing would be forced, so never a real choice. The builder caught this and redesigned it (corrected before the first twist commit, `0ffa3d1`).
 - One of its tests claimed a winnable level was unwinnable. The test run caught it, and the AI fixed the test before committing (`0ffa3d1`).
 - Editing the spec, it left two "End of level" sections and the old tap-to-fuse wording (`4ddabc5`). It noticed on reading the file back and fixed it (`f7a1f34`).
+
+**After closing the session:** the builder added their Arrows – Puzzle Escape observations; the AI recorded them in `iterations.md`.
