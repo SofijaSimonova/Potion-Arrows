@@ -52,10 +52,33 @@ func run() -> void:
 		check("animation finishes", main.swaps.is_empty())
 	check("level is won", main.game.board.is_won())
 	touch(main, Vector2(540, 960))
-	check("tap after winning restarts", main.game.board.arrow_count() == 6)
+	check("tap after winning opens level 2", main.level_index == 1 and main.game.board.arrow_count() == 9)
+
+	pour(main, [5], 0)  # one red into a bottle of 2
+	check("too few potions is refused", main.game.board.arrow_count() == 9 and main.message.begins_with("This bottle takes exactly 2"))
+	touch(main, main.cell_rect(5).get_center())
+	pour(main, [5, 8], 0)  # red 2
+	check("batch of 2 leaves together", main.game.board.arrow_count() == 7 and main.swaps[0]["minis"].size() == 2)
+	main._process(main.SWAP_TIME)
+	pour(main, [4, 13], 1)  # blue 2
+	main._process(main.SWAP_TIME)
+	pour(main, [3, 10, 15], 2)  # yellow 3
+	check("batch of 3 leaves together", main.game.board.arrow_count() == 2)
+	main._process(main.SWAP_TIME)
+	pour(main, [2, 11], 0)  # the queued red 2 took slot 0
+	main._process(main.SWAP_TIME)
+	check("level 2 is won", main.game.board.is_won())
+	touch(main, Vector2(540, 960))
+	check("last level loops to level 1", main.level_index == 0)
 
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)
+
+
+func pour(main: Node, cells: Array, slot: int) -> void:
+	for cell in cells:
+		touch(main, main.cell_rect(cell).get_center())
+	touch(main, main.slot_rect(slot).get_center())
 
 
 func touch(main: Node, at: Vector2) -> void:

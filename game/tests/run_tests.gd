@@ -85,7 +85,8 @@ func _init() -> void:
 	for i in Levels.LEVELS.size():
 		check("level %d is winnable" % (i + 1), solves(Levels.LEVELS[i]))
 
-	check("level 1 can never be lost", never_lost(make(Levels.LEVELS[0])))
+	for i in 2:  # no Restart or Undo on screen yet
+		check("level %d can never be lost" % (i + 1), never_lost(make(Levels.LEVELS[i])))
 
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)

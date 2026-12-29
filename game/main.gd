@@ -54,7 +54,8 @@ func _process(delta: float) -> void:
 		if swaps[s]["time"] >= SWAP_TIME:
 			swaps.erase(s)
 	if swaps.is_empty() and game.board.is_won():
-		message = "Level complete!\nTap to play again."
+		message = "Level complete!\n" + ("Tap for the next level." if level_index + 1 < Levels.LEVELS.size() \
+				else "Tap to play from the start.")
 	queue_redraw()
 
 
@@ -77,7 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func tap(at: Vector2) -> void:
 	if game.board.is_won():
 		if swaps.is_empty():  # let the last bottle leave first
-			load_level(level_index)
+			load_level((level_index + 1) % Levels.LEVELS.size())
 		return
 	for i in game.board.cells.size():
 		if cell_rect(i).has_point(at):
@@ -103,7 +104,7 @@ func _tap_cell(i: int) -> void:
 			selected.clear()
 		if selected.size() < 3:
 			selected.append(i)
-	message = "" if selected.is_empty() else "Now tap a bottle."
+	message = "" if selected.is_empty() else "%d picked. Tap a bottle." % selected.size()
 
 
 func _tap_bottle(s: int) -> void:
@@ -113,7 +114,7 @@ func _tap_bottle(s: int) -> void:
 		message = "Pick an arrow first."
 		return
 	if selected.size() != info.y:
-		message = "This bottle takes exactly %d." % info.y
+		message = "This bottle takes exactly %d, you picked %d." % [info.y, selected.size()]
 		return
 	var liquid := COLORS[game.board.color_at(selected[0])]
 	var minis: Array[Dictionary] = []  # read before the move empties the cells
@@ -222,13 +223,15 @@ func _draw_pour(s: int) -> void:
 		return
 	var rect := slot_rect(s)
 	var mouth := Vector2(rect.get_center().x, rect.position.y)
-	var size := cell_size() * 0.8
 	var count: int = swap["minis"].size()
+	var size := cell_size() * (0.8 if count == 1 else 0.6)
 	for n in count:
 		var potion: Dictionary = swap["minis"][n]
 		# The neck tip of the tilted mini sits just above the big bottle's mouth.
-		var tip := mouth + Vector2((n - (count - 1) / 2.0) * 26.0, -30.0)
-		var pouring_from := tip - Vector2(0, -0.45 * size).rotated(POUR_TILT)
+		# A batch fans out around the mouth so every potion can be seen.
+		var lean := POUR_TILT if count == 1 else wrapf(lerpf(POUR_TILT, TAU - POUR_TILT, n / (count - 1.0)), -PI, PI)
+		var tip := mouth + Vector2((n - (count - 1) / 2.0) * 40.0, -30.0)
+		var pouring_from := tip - Vector2(0, -0.45 * size).rotated(lean)
 		var at: Vector2 = potion["from"]
 		var width := cell_size()
 		var tilt := 0.0
@@ -239,11 +242,11 @@ func _draw_pour(s: int) -> void:
 			var exit: Vector2 = potion["exit"]
 			at = exit.lerp(pouring_from, t)
 			width = lerpf(cell_size(), size, t)
-			tilt = POUR_TILT * t
+			tilt = lean * t
 		else:
 			at = pouring_from
 			width = size
-			tilt = POUR_TILT
+			tilt = lean
 			draw_line(tip, mouth + Vector2(0, 70.0), swap["liquid"], 16.0)
 		_draw_mini(at, width, swap["liquid"], potion["dir"], tilt)
 
