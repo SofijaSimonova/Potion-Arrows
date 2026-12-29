@@ -1,0 +1,66 @@
+extends SceneTree
+## Run: godot --headless --path game -s tests/run_tests.gd
+
+const Board := preload("res://core/board.gd")
+const Solver := preload("res://core/solver.gd")
+
+var failures := 0
+
+
+func _init() -> void:
+	# The deadlock example: -> and <- block each other until the left pair fuses.
+	var deadlock := {"grid": ["R> . B<", "B> . ."], "bottles": ["B1", "P1"]}
+	check("fusion breaks a deadlock", solves(deadlock))
+	check("facing pair alone is unwinnable", not solves({"grid": ["R> . B<"], "bottles": ["R1", "B1"]}))
+	check("batch must be free beforehand", not solves({"grid": ["R> R>"], "bottles": ["R2"]}))
+	check("one at a time works", solves({"grid": ["R> R>"], "bottles": ["R1", "R1"]}))
+	check("batch of 3", solves({"grid": ["R^ R^ R^"], "bottles": ["R3"]}))
+	check("blank bottle takes any color", solves({"grid": ["Y^ Y^"], "bottles": ["?2"]}))
+	check("blank bottle never mixes colors", not solves({"grid": ["R^ B^"], "bottles": ["?2"]}))
+	check("no spare arrow for fusion is unwinnable", not solves({"grid": ["R^ B^"], "bottles": ["P1", "R1"]}))
+	check("one spare arrow pays for one fusion", solves({"grid": ["R^ B^ R^"], "bottles": ["P1", "R1"]}))
+	check("board must be empty to win", not solves({"grid": ["R^ R^"], "bottles": ["R1"]}))
+
+	var board := make({"grid": ["R> .", "B> ."], "bottles": ["P1"]})
+	board.fuse(0, 2)
+	check("second tap keeps the arrow", board.cells[0] == Board.EMPTY and board.color_at(2) == 3 and board.dir_at(2) == 3)
+
+	check("horizontal fusion", make({"grid": ["R^ Y^"], "bottles": ["O1"]}).can_fuse(0, 1))
+	check("different directions don't fuse", not make({"grid": ["R^ Yv"], "bottles": ["O1"]}).can_fuse(0, 1))
+	check("same color doesn't fuse", not make({"grid": ["R^ R^"], "bottles": ["R2"]}).can_fuse(0, 1))
+	check("mixed colors don't fuse again", not make({"grid": ["P^ Y^"], "bottles": ["P1"]}).can_fuse(0, 1))
+	check("diagonals don't fuse", not make({"grid": ["R^ .", ". B^"], "bottles": ["P1"]}).can_fuse(0, 3))
+
+	var queue := make({"grid": ["R^ R^ R^ R^"], "bottles": ["R1", "R1", "R1", "R1"]})
+	check("only 3 slots are active", queue.active_bottles() == [0, 1, 2])
+	queue.fill(1, [0])
+	check("next bottle moves in", queue.active_bottles() == [0, 2, 3])
+
+	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
+	quit(1 if failures else 0)
+
+
+func make(level: Dictionary) -> Board:
+	var board := Board.new()
+	board.load_level(level)
+	return board
+
+
+## Solves, then replays the moves to make sure they really win.
+func solves(level: Dictionary) -> bool:
+	var result := Solver.new().solve(level)
+	check("search finished", result["proven"])
+	if not result["solvable"]:
+		return false
+	var board := make(level)
+	for move in result["moves"]:
+		board.apply(move)
+	return board.is_won()
+
+
+func check(label: String, ok: bool) -> void:
+	if not ok:
+		failures += 1
+		print("FAIL  " + label)
+	elif label != "search finished":
+		print("ok    " + label)

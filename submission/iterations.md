@@ -4,4 +4,6 @@ One row per meaningful change. Claude appends here at the end of each session (`
 
 | # | Session | Version | What changed | Why (evidence) | Result |
 |---|---|---|---|---|---|
-| 1 | 2 | v0.1 grey box | first playable | - | |
+| 1 | 1 | twist v1 (paper) | Escape genre + exact-size batches into potion bottles. Facing arrows (→ ←) fuse into a new color. Also: shuffling and stacked arrows. | Builder's first idea. | Changed after twist test. |
+| 2 | 1 | twist v2 (chosen) | Adjacent arrows of different primary colors facing the **same** direction fuse; the player picks which cell survives. 3 bottle slots. | Builder saw that → ← always blocks, so fusing would be forced, not a choice. | Fusion is now a decision: which color, and which cell to empty. |
+| 3 | 1 | twist v2 | Dropped shuffling and stacked arrows. | Builder: too many mechanics would complicate the game; better to make fusion and the core work well. Twist test also flagged that shuffling could break plans or make levels unsolvable. | Smaller scope. |
