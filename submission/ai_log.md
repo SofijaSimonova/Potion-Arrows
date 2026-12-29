@@ -3,6 +3,28 @@
 Raw and honest. One block per session. No API keys, private information or other people's names.
 
 ## Session 1
-- Key prompts:
-- What AI produced:
-- Where AI was wrong and how I corrected it (with commit hashes):
+
+**Key prompts (condensed from the builder's words)**
+- `/kickoff`: check the tools, create the project, get a web build onto the phone.
+- "Explain each step before you perform it" (web export).
+- The idea: Escape/Unblock with colored arrows, exact-size batches to fill potion bottles of 1, 2 or 3, shuffling, stacked arrows, and fusing arrows that face each other into a new color.
+- Rule answers, plus a change to fusion: facing arrows always block each other, so fusing them would be forced; fuse same-direction neighbors instead, so it is a strategic choice.
+- "Let's go ahead with the specification and solver first, and review those before starting implementation."
+- Drag to fuse, show fusions left, levels that build up gradually, and "I don't want the players to have a feeling they have made an irreversible mistake without understanding why."
+- 2 undos per level instead of my take-back proposal.
+
+**What the AI produced**
+- Tool check, git repo, touch-test Godot project, Web preset, export and zip (`10f8457`, `60ad00b`, `31378c5`). The builder installed the export templates, uploaded the build and tested it on the phone.
+- Twist test: called bottle filling familiar (close to Screwdom / Bus Escape, from memory, not searched), fusion the strong part, and five systems too many for 7 hours.
+- Spec (`docs/SPEC.md`), rules model, solver and tests (`0ffa3d1`, `4ddabc5`, `f7a1f34`, `2a8c522`).
+
+**Decisions the builder made**
+- Same-direction fusion; the second (dropped-on) arrow survives; horizontal and vertical; mixed colors do not fuse again.
+- 3 bottle slots (the AI had suggested 2).
+- Dropped shuffling and stacking.
+- 2 undos per level, replacing the AI's one-move take back.
+
+**Where the AI was wrong**
+- It praised the original facing-arrows fusion as the strongest part and did not see that fusing would be forced, so never a real choice. The builder caught this and redesigned it (corrected before the first twist commit, `0ffa3d1`).
+- One of its tests claimed a winnable level was unwinnable. The test run caught it, and the AI fixed the test before committing (`0ffa3d1`).
+- Editing the spec, it left two "End of level" sections and the old tap-to-fuse wording (`4ddabc5`). It noticed on reading the file back and fixed it (`f7a1f34`).
