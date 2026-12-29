@@ -54,16 +54,16 @@ const LEVELS: Array[Dictionary] = [
 		"bottles": ["Y1", "P1", "G1", "Y2", "R2"],
 	},
 	{
-		# Orange, purple, green and "any" bottles; three fusions. The whole queue is shown.
-		# No vague losses. Found by tools/generate_level.gd.
+		# Purple, orange (twice), green and "any"; four fusions. Only the next bottle is
+		# shown. No vague losses. Found by tools/generate_level.gd.
 		"hint": "An ANY bottle takes one color you choose.",
 		"grid": [
-			".  R< .  R> .",
-			"Y< .  R^ B^ .",
-			".  .  R< Y^ .",
-			".  Y> B< Y> .",
-			".  .  Y< R> .",
+			".  R< Y< R> Y>",
+			".  B< .  .  B^",
+			"B^ Bv .  .  .",
+			".  .  .  R< Y<",
+			"Y^ .  .  B< Y<",
 		],
-		"bottles": ["R3", "?3", "P1", "O1", "G1"],
+		"bottles": ["P1", "B3", "?2", "O2", "G1"],
 	},
 ]

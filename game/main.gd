@@ -107,12 +107,14 @@ func _check_end() -> void:
 func _reason() -> String:
 	match why["code"]:
 		"blocked_pair":
-			return "These two block each other for good."
+			return "These potions block each other for good."
 		"color_short":
 			var color: int = why["color"]
 			if color >= 3:
 				return "No way left to make %s." % COLOR_NAMES[color]
 			return "Not enough %s left for the bottles." % COLOR_NAMES[color]
+		"any_short":
+			return "Not enough of one color for the ANY bottle."
 		"unused_fusion":
 			return "A fusion was still needed."
 	return "The bottles can't be filled in this order anymore."
@@ -466,10 +468,10 @@ func _draw_loss() -> void:
 	if why.get("code", "") == "blocked_pair":
 		for i: int in why["cells"]:
 			draw_rect(cell_rect(i).grow(-8.0), WARNING, false, 14.0)
-	elif why.get("code", "") == "color_short":
+	elif why.get("code", "") in ["color_short", "any_short"]:
 		var shown := false
 		for s in slots.size():
-			if slots[s] >= 0 and game.board.bottles[slots[s]].x == why["color"]:
+			if slots[s] >= 0 and game.board.bottles[slots[s]].x == why.get("color", Board.BLANK):
 				draw_rect(slot_rect(s).grow(14.0), WARNING, false, 12.0)
 				shown = true
 		if not shown:  # the bottle that falls short is still the next one
@@ -614,18 +616,15 @@ func _draw_recipe(center: Vector2, color: int) -> void:
 			draw_line(center + Vector2(0, -13), center + Vector2(0, 13), Color.WHITE, 8.0)
 
 
-## Every bottle still waiting, in order.
 func _draw_next() -> void:
 	var board: Board = game.board
-	var waiting: Array[String] = []
 	for i in board.bottles.size():
 		if i not in slots and not (board.filled >> i) & 1:
+			var size := get_viewport_rect().size
 			var info := board.bottles[i]
 			var color_name: String = "any" if info.x == Board.BLANK else COLOR_NAMES[info.x]
-			waiting.append("%s takes %d" % [color_name, info.y])
-	if not waiting.is_empty():
-		var size := get_viewport_rect().size
-		_text("Next: " + ", then ".join(waiting), Vector2(0, size.y - 100.0), size.x, 40)
+			_text("Next bottle: %s, takes %d" % [color_name, info.y], Vector2(0, size.y - 100.0), size.x, 40)
+			return
 
 
 func _text(text: String, at: Vector2, width: float, font_size: int) -> void:

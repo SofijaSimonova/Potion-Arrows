@@ -1,15 +1,15 @@
 extends SceneTree
 ## Level search by small changes: start from a random board, change one thing, and keep
 ## the change if the level gets closer to the targets. Targets: orange, purple, green and
-## "any" bottles (all shown on screen), potions contested between fusions, harder than
-## Level 4, and a named reason for every possible loss.
+## "any" bottles, one mixed color needed twice (so four fusions), potions contested
+## between fusions, harder than Level 4, and a named reason for every possible loss.
 ## Run: godot --headless --path game -s tools/generate_level.gd -- <seed> <seconds> [near.json]
 
 const Board := preload("res://core/board.gd")
 const Solver := preload("res://core/solver.gd")
 
 const SIDE := 5
-const ARROWS := 12
+const ARROWS := 13
 const CAPACITY := 9
 const BOTTLES := 5  # 3 slots, and the preview lists the other two
 const PLAYOUTS := 300
@@ -27,7 +27,13 @@ func _init() -> void:
 	if args.size() > 2:
 		near = JSON.parse_string(FileAccess.get_file_as_string(args[2]))["level"]
 	while Time.get_ticks_msec() < stop_at:
-		var genome := from_level(near) if not near.is_empty() and rng.randf() < 0.5 else random_genome()
+		var genome := random_genome()
+		if not near.is_empty() and rng.randf() < 0.5:
+			genome = from_level(near)
+			while genome["cells"].size() < ARROWS:
+				var at := rng.randi_range(0, SIDE * SIDE - 1)
+				if not genome["cells"].has(at):
+					genome["cells"][at] = [rng.randi_range(0, 2), rng.randi_range(0, 3)]
 		var score: float = judge(genome)["penalty"]
 		var stalled := 0
 		while stalled < STALL and Time.get_ticks_msec() < stop_at:
@@ -55,7 +61,8 @@ func random_genome() -> Dictionary:
 	while true:
 		var spare := rng.randi_range(0, 2)  # what the "any" bottle is built for
 		var plain := rng.randi_range(0, 2)
-		var needs: Array = [3, 4, 5, spare, spare, spare, plain, plain, plain]
+		var double := rng.randi_range(3, 5)  # the mixed color that is needed twice
+		var needs: Array = [3, 4, 5, double, spare, spare, plain, plain, plain]
 		var cells := {}
 		for color: int in needs:
 			var dir := rng.randi_range(0, 3)
@@ -75,7 +82,8 @@ func random_genome() -> Dictionary:
 					break
 		if cells.size() != ARROWS:
 			continue
-		var bottles: Array = ["P1", "G1", "O1", "?3", Board.COLORS[plain] + "3"]
+		var bottles: Array = ["P1", "G1", "O1", "?2", Board.COLORS[plain] + "3"]
+		bottles[double - 3] = Board.COLORS[double] + "2"
 		for i in range(BOTTLES - 1, 0, -1):
 			var j := rng.randi_range(0, i)
 			var swap: String = bottles[i]
@@ -156,7 +164,7 @@ func judge(genome: Dictionary) -> Dictionary:
 	if not solver.solve_board(start)["solvable"]:
 		return info.merged({"penalty": 500.0})
 	var rate := random_wins(start)
-	penalty = maxf(0.0, 0.006 - rate) * 1000.0 + maxf(0.0, rate - 0.04) * 100.0
+	penalty = maxf(0.0, 0.003 - rate) * 1000.0 + maxf(0.0, rate - 0.025) * 100.0
 	var openings := start.legal_moves()
 	var safe := 0
 	for move in openings:
@@ -169,10 +177,14 @@ func judge(genome: Dictionary) -> Dictionary:
 	if penalty > 3.0:  # not worth the exhaustive check yet
 		return info.merged({"penalty": 100.0 + penalty})
 	var explorer := Solver.new()
-	var reasons := explorer.loss_reasons(start, 8000)
+	var reasons := explorer.loss_reasons(start, 20000, false)
 	if reasons.is_empty():
 		return info.merged({"penalty": 60.0 + penalty})
-	penalty += 10.0 if reasons.has("order") else 0.0
+	if reasons.has("order"):  # fewer vague losses is progress
+		var total := 0
+		for count: int in reasons.values():
+			total += count
+		penalty += 2.0 + 40.0 * reasons["order"] / total
 	penalty += 3.0 if not reasons.has("color_short") else 0.0
 	return info.merged({"penalty": penalty, "reasons": reasons, "any_colors": explorer.any_colors.keys()})
 

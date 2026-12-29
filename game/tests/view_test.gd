@@ -138,7 +138,7 @@ func run() -> void:
 		main._process(main.SWAP_TIME)
 	check("level 4 is won", main.game.board.is_won())
 	touch(main, Vector2(540, 960))
-	check("level 5 follows", main.level_index == 4 and main.game.board.fusions_left() == 3)
+	check("level 5 follows", main.level_index == 4 and main.game.board.fusions_left() == 4)
 	var solution: Array = load("res://core/solver.gd").new().solve_board(main.game.board)["moves"]
 	for move: Dictionary in solution:
 		if move.has("bottle"):
