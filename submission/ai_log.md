@@ -58,3 +58,5 @@ Raw and honest. One block per session. No API keys, private information or other
 ## Session 3 (so far)
 **Where the AI was wrong**
 - Its first Level 5 (`4d7d809`) was tuned for difficulty using random play. It only ranked candidates by how often losses had a clear reason instead of requiring it, and showed just 4 of 8 bottles. The builder rejected it: players could lose without knowing why. Replaced with a level where every loss has a specific reason, enforced by a test.
+- Its second Level 5 (`0361435`) removed the confusion but went too far: only one color combination, so the builder found it predictable. The AI had optimized for the last complaint and dropped the choice.
+- While searching for the third, one file write was rejected and the AI ran the old search for 8 minutes before noticing; an earlier edit script also stopped halfway and its passing tests were for the old level. Both were caught from the output and redone.

@@ -54,17 +54,17 @@ const LEVELS: Array[Dictionary] = [
 		"bottles": ["Y1", "P1", "G1", "Y2", "R2"],
 	},
 	{
-		# The whole queue is on screen. Count: 3 blue potions for the blue bottle (don't
-		# mix them), and 3 orange means three red + yellow fusions. No vague losses.
-		# Found by tools/generate_level.gd (seed 5).
+		# Whole queue on screen. Five fusions are possible, three are right: purple twice
+		# and green once. One blue can go to purple or green, and the only yellow can make
+		# green or a useless orange. No vague losses. Found by tools/generate_level.gd.
 		"hint": "An ANY bottle takes one color you choose.",
 		"grid": [
-			"Y< Y^ .  Rv Yv",
-			".  Bv B> .  .",
-			".  Yv Bv .  .",
-			"R< Y< .  R^ Y^",
-			".  .  .  .  .",
+			".  B< R^ .  .",
+			"Rv Bv R> .  .",
+			".  B< .  .  .",
+			".  .  .  B< Y<",
+			"B^ .  B< R< R<",
 		],
-		"bottles": ["B3", "O3", "?2", "Y1"],
+		"bottles": ["P2", "?3", "G1", "B3"],
 	},
 ]

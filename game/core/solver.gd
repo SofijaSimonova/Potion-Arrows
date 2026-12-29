@@ -7,6 +7,7 @@ var node_limit := 500000
 var nodes := 0
 var gave_up := false  # true = hit the limit, so "no solution" is not proven
 
+var any_colors := {}  # filled by loss_reasons: colors an "any" bottle can take and still win
 var _lost := {}
 var _path: Array[Dictionary] = []
 
@@ -73,14 +74,19 @@ func loss_reasons(start: Board, max_states := 4000) -> Dictionary:
 			var next := board.copy() as Board
 			next.apply(move)
 			var key := [next.cells, next.filled]
-			if seen.has(key):
+			var into_any: bool = move.has("bottle") and board.bottles[move["bottle"]].x == Board.BLANK
+			if seen.has(key) and not into_any:
 				continue
+			var new := not seen.has(key)
 			seen[key] = true
 			if seen.size() > max_states:
 				return {}
 			if solve_board(next)["solvable"]:
-				queue.append(next)
-			else:
+				if into_any:
+					any_colors[board.color_at(move["cells"][0])] = true
+				if new:
+					queue.append(next)
+			elif new:
 				var code: String = explain(next)["code"]
 				reasons[code] = reasons.get(code, 0) + 1
 				if code == "order":

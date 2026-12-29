@@ -61,7 +61,7 @@ The first three are exact reasons. The last one is honest but general. If the so
 | 2 | Batches | Sizes 2 and 3; order matters |
 | 3 | Fusion | Drag to fuse a purple arrow; the counter |
 | 4 | Combined | A fusion that breaks a deadlock, where the surviving cell matters |
-| 5 | Combined | Three fusions, one "any" bottle, whole queue visible, every loss has a clear reason |
+| 5 | Combined | Three fusions in two colors, potions contested between fusions, one "any" bottle, whole queue visible, every loss has a clear reason |
 
 ## Out of scope
 Shuffling, stacked arrows, fusing mixed colors, unlimited undo, endless mode.
