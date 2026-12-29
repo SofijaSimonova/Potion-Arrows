@@ -18,17 +18,12 @@ const BOTTLES: Array[Texture2D] = [preload("res://assets/sprites/bottle_1.png"),
 		preload("res://assets/sprites/bottle_2.png"), preload("res://assets/sprites/bottle_3.png")]
 const BOTTLE_LIQUIDS: Array[Texture2D] = [preload("res://assets/sprites/bottle_1_liquid.png"),
 		preload("res://assets/sprites/bottle_2_liquid.png"), preload("res://assets/sprites/bottle_3_liquid.png")]
-const BOTTLE_LABELS: Array[Texture2D] = [preload("res://assets/sprites/bottle_1_label.png"),
-		preload("res://assets/sprites/bottle_2_label.png"), preload("res://assets/sprites/bottle_3_label.png")]
-const BOTTLE_FROSTED: Array[Texture2D] = [preload("res://assets/sprites/bottle_1_frosted.png"),
-		preload("res://assets/sprites/bottle_2_frosted.png"), preload("res://assets/sprites/bottle_3_frosted.png")]
-# Where the waiting bottle's label sits, as a fraction of its height (see art_source/prepare.py).
-const LABEL_MIDDLE: Array[float] = [0.695, 0.665, 0.645]
-const TALLEST := 455.0  # the size 3 bottle, when the screen has room for it
-const SLOT_WIDTH := 270.0
+const BOTTLE_SCALE := 330.0 / 340.0  # the large bottle is 330 tall; the others keep proportion
 const LABEL_HEIGHT := 96.0
-# The next bottle peeks in from the right edge: its center, measured from that edge.
-const PREVIEW_INSET := 35.0
+# The next bottle peeks in from the right edge; its label is shifted to stay on screen.
+const PREVIEW_INSET := 25.0  # bottle center, measured from the right edge
+const PREVIEW_LABEL_SHIFT := -50.0
+const PREVIEW_LABEL_WIDTH := 140.0
 const SLIDE_AT := POUR_AT + FILL_TIME + HOLD_TIME  # the filled bottle starts to leave
 const SLIDE_TIME := MOVE_TIME * 2.0
 const COLOR_NAMES: Array[String] = ["red", "blue", "yellow", "purple", "green", "orange"]
@@ -335,18 +330,9 @@ func cell_rect(i: int) -> Rect2:
 	return Rect2(origin + Vector2(game.board.pos(i)) * side, Vector2(side, side))
 
 
-## Height of the size 3 bottle: as tall as fits between the board and the labels.
-func tallest_bottle() -> float:
-	var board_bottom := cell_rect(0).position.y + game.board.height * cell_size() + 14.0
-	return minf(TALLEST, get_viewport_rect().size.y - board_bottom - 125.0)
-
-
-## A queue bottle and the label under it; also its tap area.
 func slot_rect(s: int) -> Rect2:
 	var size := get_viewport_rect().size
-	var height := tallest_bottle() + LABEL_HEIGHT - 16.0
-	var center := size.x / 2.0 - 380.0 + s * SLOT_WIDTH
-	return Rect2(center - SLOT_WIDTH / 2.0, size.y - 35.0 - height, SLOT_WIDTH, height)
+	return Rect2(size.x / 2.0 - 330.0 + s * 230.0, size.y - 570.0, 200.0, 400.0)
 
 
 func undo_rect() -> Rect2:
@@ -530,7 +516,7 @@ func _draw_loss() -> void:
 		if not shown:  # the bottle that falls short is still the next one
 			var edge := get_viewport_rect().size.x
 			var slot := slot_rect(0)
-			draw_rect(Rect2(edge - 165.0, slot.position.y, 180.0, slot.size.y + 25.0), WARNING, false, 12.0)
+			draw_rect(Rect2(edge - 165.0, slot.position.y, 180.0, slot.size.y + 30.0), WARNING, false, 12.0)
 
 
 func _draw_cell(i: int) -> void:
@@ -632,7 +618,7 @@ func _draw_swap(s: int) -> void:
 	_draw_bottle(rect, swap["info"], clampf((time - POUR_AT) / FILL_TIME, 0.0, 1.0), swap["liquid"])
 
 
-## The preview bottle on its way into slot s, clearing up as it arrives.
+## The preview bottle on its way into slot s.
 func _draw_arrival(s: int) -> void:
 	var time: float = swaps[s]["time"]
 	if time < SLIDE_AT or slots[s] < 0:
@@ -640,7 +626,8 @@ func _draw_arrival(s: int) -> void:
 	var t := smoothstep(0.0, 1.0, (time - SLIDE_AT) / SLIDE_TIME)
 	var rect := slot_rect(s)
 	rect.position.x = lerpf(preview_rect().position.x, rect.position.x, t)
-	_draw_bottle(rect, game.board.bottles[slots[s]], 0.0, BLANK_COLOR, 1.0 - t)
+	_draw_bottle(rect, game.board.bottles[slots[s]], 0.0, BLANK_COLOR,
+			lerpf(PREVIEW_LABEL_SHIFT, 0.0, t), lerpf(PREVIEW_LABEL_WIDTH, 180.0, t))
 
 
 func _draw_preview() -> void:
@@ -652,59 +639,45 @@ func _draw_preview() -> void:
 	for s: int in swaps:
 		var time: float = swaps[s]["time"]
 		if time >= SLIDE_AT:
-			rect.position.x += 260.0 * (1.0 - smoothstep(0.0, 1.0, (time - SLIDE_AT) / SLIDE_TIME))
+			rect.position.x += 220.0 * (1.0 - smoothstep(0.0, 1.0, (time - SLIDE_AT) / SLIDE_TIME))
 			break
-	_draw_bottle(rect, game.board.bottles[next], 0.0, BLANK_COLOR, 1.0)
+	_draw_bottle(rect, game.board.bottles[next], 0.0, BLANK_COLOR, PREVIEW_LABEL_SHIFT, PREVIEW_LABEL_WIDTH)
 
 
 ## Where the glass goes inside a slot: standing on its label.
 func _bottle_box(rect: Rect2, takes: int) -> Rect2:
-	var size := BOTTLES[takes - 1].get_size() * (tallest_bottle() / BOTTLES[2].get_height())
+	var size := BOTTLES[takes - 1].get_size() * BOTTLE_SCALE
 	return Rect2(Vector2(rect.get_center().x - size.x / 2.0, rect.end.y - LABEL_HEIGHT + 16.0 - size.y), size)
 
 
-## `level` is how full the bottle is, 0 to 1. The label says what goes in it. `frost` 1 is
-## the bottle waiting in line: frosted, with its label wrapped round the glass.
-func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COLOR, frost := 0.0) -> void:
+## `level` is how full the bottle is, 0 to 1. The label says what goes in it.
+func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COLOR,
+		label_shift := 0.0, label_width := 180.0) -> void:
 	var color := BLANK_COLOR if info.x == Board.BLANK else COLORS[info.x]
 	var box := _bottle_box(rect, info.y)
-	var kind := info.y - 1
-	if frost < 1.0:
-		draw_texture_rect(BOTTLES[kind], box, false)
-	if frost > 0.0:
-		draw_texture_rect(BOTTLE_FROSTED[kind], box, false, Color(1, 1, 1, frost))
-	_draw_liquid(BOTTLE_LIQUIDS[kind], box, level, Color(liquid, 0.85))
-	var center := rect.get_center().x
-	if frost < 1.0:  # the flat label under an active bottle
-		var label := Rect2(center - 90.0, rect.end.y - LABEL_HEIGHT + 22.0, 180.0, LABEL_HEIGHT)
-		_draw_plate(label, Color(color.darkened(0.3), 1.0 - frost), Color(color.lightened(0.45), 1.0 - frost))
-		_draw_label_text(label.get_center(), info, 1.0 - frost)
-	if frost > 0.0:
-		draw_texture_rect(BOTTLE_LABELS[kind], box, false, Color(color.darkened(0.2), frost))
-		# A third of the bottle is off screen, so what the label says sits left of center.
-		var middle := Vector2(center - (box.size.x / 2.0 - PREVIEW_INSET) / 2.0,
-				box.position.y + box.size.y * (LABEL_MIDDLE[kind] + 0.01))
-		_draw_label_text(middle, info, frost)
+	draw_texture_rect(BOTTLES[info.y - 1], box, false)
+	_draw_liquid(BOTTLE_LIQUIDS[info.y - 1], box, level, Color(liquid, 0.85))
+	var label := Rect2(rect.get_center().x + label_shift - label_width / 2.0, rect.end.y - LABEL_HEIGHT + 22.0,
+			label_width, LABEL_HEIGHT)
+	_draw_plate(label, color.darkened(0.3), color.lightened(0.45))
+	var middle := label.get_center()
+	var dots_at := middle
+	if info.x == Board.BLANK:
+		_text("ANY", Vector2(label.position.x, label.position.y + 42.0), label.size.x, 40)
+		dots_at.y += 24.0
+	elif info.x >= 3:
+		_draw_recipe(middle - Vector2(0, 20.0), info.x)
+		dots_at.y += 26.0
+	# One dot per potion the bottle takes.
+	for n in info.y:
+		var at := dots_at + Vector2((n - (info.y - 1) / 2.0) * 40.0, 0)
+		draw_circle(at, 15.0, Color("140f2e"))
+		draw_circle(at, 11.0, Color.WHITE)
 	if level >= 1.0:  # full: a tick on the glass
 		var at := box.get_center() + Vector2(0, box.size.y * 0.12)
 		var tick := PackedVector2Array([at + Vector2(-34, 0), at + Vector2(-8, 28), at + Vector2(38, -28)])
 		draw_polyline(tick, Color("140f2e"), 22.0)
 		draw_polyline(tick, Color.WHITE, 12.0)
-
-
-## "ANY" or the mix recipe, above one dot per potion the bottle takes.
-func _draw_label_text(middle: Vector2, info: Vector2i, alpha: float) -> void:
-	var dots_at := middle
-	if info.x == Board.BLANK:
-		_text("ANY", middle + Vector2(-90.0, -6.0), 180.0, 40)
-		dots_at.y += 24.0
-	elif info.x >= 3:
-		_draw_recipe(middle - Vector2(0, 20.0), info.x)
-		dots_at.y += 26.0
-	for n in info.y:
-		var at := dots_at + Vector2((n - (info.y - 1) / 2.0) * 40.0, 0)
-		draw_circle(at, 15.0, Color(Color("140f2e"), alpha))
-		draw_circle(at, 11.0, Color(1, 1, 1, alpha))
 
 
 func _draw_plate(rect: Rect2, fill: Color, edge: Color) -> void:
