@@ -57,7 +57,7 @@ The first three are exact reasons. The last one is honest but general. If the so
 
 | Level | Stage | New idea |
 |---|---|---|
-| 1 | Escape | Only free arrows can leave; blank size-1 bottles, so color does not matter yet |
+| 1 | Escape | Only free arrows can leave; colored size-1 bottles. Blank bottles come later |
 | 2 | Batches | Sizes 2 and 3; order matters |
 | 3 | Fusion | Drag to fuse a purple arrow; the counter |
 | 4 | Combined | A fusion that breaks a deadlock, where the surviving cell matters |

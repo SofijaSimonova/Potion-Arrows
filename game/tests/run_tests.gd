@@ -85,8 +85,22 @@ func _init() -> void:
 	for i in Levels.LEVELS.size():
 		check("level %d is winnable" % (i + 1), solves(Levels.LEVELS[i]))
 
+	check("level 1 can never be lost", never_lost(make(Levels.LEVELS[0])))
+
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)
+
+
+## True if every position reachable from here can still be won.
+func never_lost(board: Board) -> bool:
+	if not wins(board):
+		return false
+	for move in board.legal_moves():
+		var next := board.copy() as Board
+		next.apply(move)
+		if not never_lost(next):
+			return false
+	return true
 
 
 func wins(board: Board) -> bool:

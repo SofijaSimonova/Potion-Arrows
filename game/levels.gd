@@ -3,14 +3,14 @@ extends RefCounted
 
 const LEVELS: Array[Dictionary] = [
 	{
-		# Escape only. Chain: red up -> yellow left -> blue down -> red right.
-		"hint": "Tap an arrow with a clear path,\nthen tap a bottle.",
+		# Escape and color match; no order of moves can get stuck. Chain: red up -> yellow left -> blue down -> red right.
+		"hint": "Tap an arrow with a clear path,\nthen the bottle of its color.",
 		"grid": [
 			"R> .  .  Bv",
 			".  .  .  .",
 			".  R^ .  Y<",
 			"B< .  Y> .",
 		],
-		"bottles": ["?1", "?1", "?1", "?1", "?1", "?1"],
+		"bottles": ["R1", "B1", "Y1", "Y1", "B1", "R1"],
 	},
 ]

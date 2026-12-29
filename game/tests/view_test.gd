@@ -18,6 +18,10 @@ func run() -> void:
 	check("blocked arrow can't be picked", main.selected.is_empty() and main.message == "That arrow is blocked.")
 	touch(main, main.slot_rect(0).get_center())
 	check("bottle without an arrow does nothing", main.game.board.arrow_count() == 6)
+	touch(main, main.cell_rect(9).get_center())
+	touch(main, main.slot_rect(1).get_center())  # red arrow, blue bottle
+	check("wrong color is refused", main.game.board.arrow_count() == 6)
+	touch(main, main.cell_rect(9).get_center())
 
 	touch(main, main.cell_rect(9).get_center())
 	touch(main, main.cell_rect(12).get_center())  # another color replaces the pick
@@ -28,8 +32,9 @@ func run() -> void:
 	# red up, yellow left, blue down, red right, then the two along the bottom
 	for cell in [9, 11, 3, 0, 12, 14]:
 		touch(main, main.cell_rect(cell).get_center())
-		var slot := 0  # slots empty out as the queue runs low
-		while slot < 2 and main.slots[slot] < 0:
+		var slot := 0  # the slot holding this arrow's color
+		while slot < 2 and (main.slots[slot] < 0 \
+				or main.game.board.bottles[main.slots[slot]].x != main.game.board.color_at(cell)):
 			slot += 1
 		touch(main, main.slot_rect(slot).get_center())
 		check("cell %d leaves" % cell, main.game.board.cells[cell] == -1)
