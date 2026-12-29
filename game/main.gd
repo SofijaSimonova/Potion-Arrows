@@ -11,18 +11,23 @@ const COLORS: Array[Color] = [
 ]
 const BLANK_COLOR := Color("8b93a7")
 
-# A filled bottle: liquid rises, holds with a tick, leaves; then the next one arrives.
+# A pour: minis leave the board, fly over and tip in while the liquid rises; the full
+# bottle holds with a tick and leaves; then the next one arrives.
+const EXIT_TIME := 0.25
+const FLY_TIME := 0.3
+const POUR_AT := EXIT_TIME + FLY_TIME
+const POUR_TILT := 2.2  # radians: neck pointing down and right
 const FILL_TIME := 0.45
 const HOLD_TIME := 0.35
 const MOVE_TIME := 0.35
-const SWAP_TIME := FILL_TIME + HOLD_TIME + MOVE_TIME * 2.0
+const SWAP_TIME := POUR_AT + FILL_TIME + HOLD_TIME + MOVE_TIME * 2.0
 
 var game := GameState.new()
 var level_index := 0
 var selected: Array[int] = []  # cells picked for the next pour
 var slots: Array[int] = []  # queue index shown in each slot, -1 = empty
 var message := ""
-var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "time": float}
+var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "minis": Array, "time": float}
 
 
 func _ready() -> void:
@@ -106,17 +111,21 @@ func _tap_bottle(s: int) -> void:
 	var info: Vector2i = game.board.bottles[bottle]
 	if selected.is_empty():
 		message = "Pick an arrow first."
-	elif selected.size() != info.y:
+		return
+	if selected.size() != info.y:
 		message = "This bottle takes exactly %d." % info.y
-	else:
-		var liquid := COLORS[game.board.color_at(selected[0])]
-		if not game.play({"bottle": bottle, "cells": selected.duplicate()}):
-			message = "That color doesn't go in this bottle."
-			return
-		swaps[s] = {"info": info, "liquid": liquid, "time": 0.0}
-		selected.clear()
-		_sync_slots()
-		message = ""
+		return
+	var liquid := COLORS[game.board.color_at(selected[0])]
+	var minis: Array[Dictionary] = []  # read before the move empties the cells
+	for i in selected:
+		minis.append({"from": cell_rect(i).get_center(), "exit": _exit_point(i), "dir": game.board.dir_at(i)})
+	if not game.play({"bottle": bottle, "cells": selected.duplicate()}):
+		message = "That color doesn't go in this bottle."
+		return
+	swaps[s] = {"info": info, "liquid": liquid, "minis": minis, "time": 0.0}
+	selected.clear()
+	_sync_slots()
+	message = ""
 
 
 # --- layout: everything is placed from the viewport size, so tall phones work ---
@@ -137,6 +146,17 @@ func slot_rect(s: int) -> Rect2:
 	return Rect2(size.x / 2.0 - 330.0 + s * 230.0, size.y - 470.0, 200.0, 300.0)
 
 
+## Just past the board edge the arrow in cell i points to.
+func _exit_point(i: int) -> Vector2:
+	var step: Vector2i = Board.STEPS[game.board.dir_at(i)]
+	var at: Vector2i = game.board.pos(i)
+	var cells := 0
+	while game.board.inside(at):
+		at += step
+		cells += 1
+	return cell_rect(i).get_center() + Vector2(step) * (cells - 0.2) * cell_size()
+
+
 # --- drawing ---
 
 func _draw() -> void:
@@ -152,6 +172,8 @@ func _draw() -> void:
 			_draw_swap(s)
 		elif slots[s] >= 0:
 			_draw_bottle(slot_rect(s), game.board.bottles[slots[s]])
+	for s in swaps:
+		_draw_pour(s)  # on top of everything
 
 
 func _draw_cell(i: int) -> void:
@@ -159,18 +181,71 @@ func _draw_cell(i: int) -> void:
 	draw_rect(rect, Color("2a3148"))
 	if game.board.cells[i] == Board.EMPTY:
 		return
-	draw_rect(rect.grow(-6.0), COLORS[game.board.color_at(i)])
 	if i in selected:
+		draw_rect(rect, Color(1, 1, 1, 0.18))
 		draw_rect(rect, Color.WHITE, false, 12.0)
-	var forward := Vector2(Board.STEPS[game.board.dir_at(i)])
+	_draw_mini(rect.get_center(), cell_size(), COLORS[game.board.color_at(i)], game.board.dir_at(i))
+
+
+## A little potion bottle with its escape direction on the front.
+func _draw_mini(center: Vector2, size: float, color: Color, dir: int, tilt := 0.0) -> void:
+	draw_set_transform(center, tilt)
+	var body := PackedVector2Array()
+	for point: Vector2 in [Vector2(-0.13, -0.24), Vector2(0.13, -0.24), Vector2(0.36, -0.08), Vector2(0.36, 0.36),
+			Vector2(0.27, 0.44), Vector2(-0.27, 0.44), Vector2(-0.36, 0.36), Vector2(-0.36, -0.08)]:
+		body.append(point * size)
+	draw_rect(Rect2(Vector2(-0.13, -0.36) * size, Vector2(0.26, 0.13) * size), color.darkened(0.2))  # neck
+	draw_rect(Rect2(Vector2(-0.16, -0.45) * size, Vector2(0.32, 0.1) * size), Color("b98a5a"))  # cork
+	draw_colored_polygon(body, color)
+	body.append(body[0])
+	draw_polyline(body, color.lightened(0.6), size * 0.025)
+	var forward := Vector2(Board.STEPS[dir])
 	var side := forward.orthogonal()
-	var middle := rect.get_center()
-	var reach := rect.size.x * 0.3
-	draw_colored_polygon(PackedVector2Array([
+	var middle := Vector2(0, 0.14) * size
+	var reach := size * 0.23
+	var head := PackedVector2Array([
 		middle + forward * reach,
-		middle - forward * reach * 0.6 + side * reach * 0.8,
-		middle - forward * reach * 0.6 - side * reach * 0.8,
-	]), Color.WHITE)
+		middle - forward * reach * 0.6 + side * reach * 0.85,
+		middle - forward * reach * 0.6 - side * reach * 0.85,
+	])
+	draw_colored_polygon(head, Color.WHITE)
+	head.append(head[0])
+	draw_polyline(head, Color(0, 0, 0, 0.45), size * 0.025)
+	draw_set_transform(Vector2.ZERO)
+
+
+## The mini bottles on their way into slot s, and the stream while they pour.
+func _draw_pour(s: int) -> void:
+	var swap: Dictionary = swaps[s]
+	var time: float = swap["time"]
+	if time >= POUR_AT + FILL_TIME:
+		return
+	var rect := slot_rect(s)
+	var mouth := Vector2(rect.get_center().x, rect.position.y)
+	var size := cell_size() * 0.8
+	var count: int = swap["minis"].size()
+	for n in count:
+		var potion: Dictionary = swap["minis"][n]
+		# The neck tip of the tilted mini sits just above the big bottle's mouth.
+		var tip := mouth + Vector2((n - (count - 1) / 2.0) * 26.0, -30.0)
+		var pouring_from := tip - Vector2(0, -0.45 * size).rotated(POUR_TILT)
+		var at: Vector2 = potion["from"]
+		var width := cell_size()
+		var tilt := 0.0
+		if time < EXIT_TIME:
+			at = at.lerp(potion["exit"], time / EXIT_TIME)
+		elif time < POUR_AT:
+			var t := smoothstep(0.0, 1.0, (time - EXIT_TIME) / FLY_TIME)
+			var exit: Vector2 = potion["exit"]
+			at = exit.lerp(pouring_from, t)
+			width = lerpf(cell_size(), size, t)
+			tilt = POUR_TILT * t
+		else:
+			at = pouring_from
+			width = size
+			tilt = POUR_TILT
+			draw_line(tip, mouth + Vector2(0, 70.0), swap["liquid"], 16.0)
+		_draw_mini(at, width, swap["liquid"], potion["dir"], tilt)
 
 
 func _draw_swap(s: int) -> void:
@@ -178,11 +253,11 @@ func _draw_swap(s: int) -> void:
 	var time: float = swap["time"]
 	var rect := slot_rect(s)
 	var below := get_viewport_rect().size.y - rect.position.y  # just off the screen
-	var leave_at := FILL_TIME + HOLD_TIME
+	var leave_at := POUR_AT + FILL_TIME + HOLD_TIME
 	if time < leave_at + MOVE_TIME:
 		var out := clampf((time - leave_at) / MOVE_TIME, 0.0, 1.0)
 		rect.position.y += below * out * out
-		_draw_bottle(rect, swap["info"], clampf(time / FILL_TIME, 0.0, 1.0), swap["liquid"])
+		_draw_bottle(rect, swap["info"], clampf((time - POUR_AT) / FILL_TIME, 0.0, 1.0), swap["liquid"])
 	elif slots[s] >= 0:
 		var left := 1.0 - clampf((time - leave_at - MOVE_TIME) / MOVE_TIME, 0.0, 1.0)
 		rect.position.y += below * left * left
