@@ -1,4 +1,4 @@
-# Spec: arrows, bottles, fusion (draft for review)
+# Spec: arrows, bottles, fusion (draft 2, for review)
 
 **The player solves:** which colors to create, which cells to empty, and how to group free arrows into exact amounts for the bottles in front of them.
 
@@ -26,32 +26,44 @@ Mixed colors cannot fuse again.
 - **Stuck:** no legal fill (for the 3 active bottles) and no legal fuse. Show Restart.
 - Restart is always available, because a level can become unwinnable while moves remain.
 
-## A consequence to know: the fusion budget
-Bottles hold a fixed number of arrows, and each fusion removes one arrow from that total. So to clear the board:
+## Fusions: how many, and mistakes
+**How the player knows.** A counter shows **Fusions left**. It equals *arrows on the board − space left in the bottles*, so it is exact: the level needs that many fusions, no more and no fewer. Filling never changes it; each fusion lowers it by one. The first fusion level says: "Use every fusion to clear the board."
 
-> **fusions = arrows on the board − total bottle capacity**
+**At 0, fusing is blocked.** Dragging onto a neighbor bounces back with "No fusions left: every arrow is needed for a bottle."
 
-Each level therefore allows an exact number of fusions. One too many makes it unwinnable.
+**A fusion too early, or onto the wrong cell.** The counter can't catch this, so after **every move** the solver checks whether the level can still be won. If it can't, the game says so at once, says why, and offers **Take back** (that one move) or **Restart**. Because the warning comes right after the move that caused it, taking it back always returns a winnable board.
+
+| Why it is lost | Message | Highlight |
+|---|---|---|
+| Two arrows point at each other and neither can be fused away | "These two block each other for good." | both arrows |
+| Too few arrows left of a bottle's color | "Not enough red left for this bottle." | the bottle |
+| Bottles full, arrows remain | "A fusion was still needed." | counter |
+| Anything else | "The bottles can't be filled in this order anymore." | bottle queue |
+
+The first three are exact reasons. The last one is honest but general. If the solver hits its search limit, the game shows nothing rather than guess.
+
+## End of level
+- **Win:** every bottle is filled and the board is empty.
+- **Lost:** the check above. Restart is also always available.
 
 ## Controls (touch)
-- Tap arrows to select, then tap a bottle to pour. The selection must match its size.
-- Fusing needs its own gesture so it isn't confused with selecting. **Open question, see below.**
+- **Fill:** tap arrows to select them, then tap a bottle.
+- **Fuse:** drag arrow A onto neighbor B. A disappears, B survives in the new color.
 
 ## Levels
 3 to 5 handmade levels, each proven winnable by the solver (`game/core/solver.gd`).
 
-| Level | Teaches |
-|---|---|
-| 1 | Free arrows, bottle sizes 1 and 2 |
-| 2 | Same-color batches and order |
-| 3 | First fusion (a purple bottle) |
-| 4 | Fusion to break a deadlock |
-| 5 | Blank bottles and the fusion budget |
+| Level | Stage | New idea |
+|---|---|---|
+| 1 | Escape | Only free arrows can leave; size 1 bottles |
+| 2 | Batches | Sizes 2 and 3; order matters |
+| 3 | Fusion | Drag to fuse a purple arrow; the counter |
+| 4 | Combined | A fusion that breaks a deadlock, where the surviving cell matters |
+| 5 | Combined | Blank bottles, several fusions, tight order |
 
 ## Out of scope
-Shuffling, stacked arrows, fusing mixed colors, undo, endless mode.
+Shuffling, stacked arrows, fusing mixed colors, multi-step undo, endless mode.
 
 ## Open questions for the builder
-1. **Fuse gesture:** drag A onto B (suggested: the drag direction shows which cell survives), or a "Fuse" toggle and two taps?
-2. **Fusion budget:** show it on screen ("Fusions left: 1") or let the player work it out?
-3. **Level plan** above: keep, or change what each level teaches?
+1. **Take back after a losing move:** keep it (suggested, but it makes trial and error easier), or only explain and Restart?
+2. **Counter wording:** "Fusions left", or "Fusions needed" to make clear they must all be used?

@@ -36,8 +36,37 @@ func _init() -> void:
 	queue.fill(1, [0])
 	check("next bottle moves in", queue.active_bottles() == [0, 2, 3])
 
+	var budget := make(deadlock)
+	check("counter starts at the required fusions", budget.fusions_left() == 1)
+	var before := budget.copy() as Board
+	budget.fuse(3, 0)  # wrong way round: keeps the cell that blocks
+	check("fusion uses the counter", budget.fusions_left() == 0)
+	check("wrong cell is detected at once", not wins(budget))
+	var why := Solver.new().explain(budget)
+	check("reason: blocked pair", why["code"] == "blocked_pair" and why["cells"] == [0, 2])
+	check("take back restores a winnable board", wins(before) and before.fusions_left() == 1)
+
+	var spent := make({"grid": ["R^ B^ Y^"], "bottles": ["?1", "?1", "?1"]})
+	check("no fusion at 0 left", spent.mixable(0, 1) and not spent.can_fuse(0, 1))
+	spent.fill(0, [0])
+	check("filling keeps the counter", spent.fusions_left() == 0)
+
+	var short := make({"grid": ["R^ B^ R^"], "bottles": ["R2"]})
+	short.fuse(0, 1)
+	why = Solver.new().explain(short)
+	check("reason: color short", why["code"] == "color_short" and why["color"] == 0)
+
+	var unused := make({"grid": ["R^ B^ R^"], "bottles": ["?1", "?1"]})
+	unused.fill(0, [0])
+	unused.fill(1, [1])
+	check("reason: unused fusion", Solver.new().explain(unused)["code"] == "unused_fusion")
+
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)
+
+
+func wins(board: Board) -> bool:
+	return Solver.new().solve_board(board)["solvable"]
 
 
 func make(level: Dictionary) -> Board:

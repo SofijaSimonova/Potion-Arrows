@@ -128,8 +128,19 @@ static func mix(a: int, b: int) -> int:
 	return EMPTY
 
 
-## `from` is tapped first and empties; `to` keeps the fused arrow.
+## Spare arrows the bottles can't hold. Filling never changes it, each fusion lowers it
+## by one, and it must be 0 to clear the board.
+func fusions_left() -> int:
+	return arrow_count() - capacity_left()
+
+
+## `from` is dragged and empties; `to` keeps the fused arrow.
 func can_fuse(from: int, to: int) -> bool:
+	return fusions_left() > 0 and mixable(from, to)
+
+
+## Whether the two arrows fit the fusion shape, ignoring the budget.
+func mixable(from: int, to: int) -> bool:
 	if cells[from] == EMPTY or cells[to] == EMPTY:
 		return false
 	var gap := pos(from) - pos(to)
@@ -165,6 +176,16 @@ func legal_moves() -> Array[Dictionary]:
 			if inside(p) and can_fuse(from, p.y * width + p.x):
 				moves.append({"from": from, "to": p.y * width + p.x})
 	return moves
+
+
+func copy() -> RefCounted:
+	var other: RefCounted = get_script().new()
+	other.width = width
+	other.height = height
+	other.cells = cells.duplicate()
+	other.bottles = bottles.duplicate()
+	other.filled = filled
+	return other
 
 
 func apply(move: Dictionary) -> void:

@@ -15,12 +15,70 @@ var _path: Array[Dictionary] = []
 func solve(level: Dictionary) -> Dictionary:
 	var board := Board.new()
 	board.load_level(level)
+	return solve_board(board)
+
+
+## Same, from any position in play. The board passed in is not changed.
+func solve_board(start: Board) -> Dictionary:
+	var board: Board = start.copy()
 	nodes = 0
 	gave_up = false
 	_lost.clear()
 	_path.clear()
 	var found := _search(board)
 	return {"solvable": found, "proven": found or not gave_up, "moves": _path.duplicate(), "nodes": nodes}
+
+
+## Why a position already proven unwinnable is lost, in terms a player can see:
+##   "unused_fusion": bottles are full but arrows remain
+##   "color_short":   not enough arrows left for a bottle color ("color")
+##   "blocked_pair":  two arrows ("cells") point at each other and can never leave
+##   "order":         none of the above; the bottle order can no longer be met
+func explain(board: Board) -> Dictionary:
+	if board.capacity_left() == 0 and board.arrow_count() > 0:
+		return {"code": "unused_fusion"}
+	var have := [0, 0, 0, 0, 0, 0]
+	var need := [0, 0, 0, 0, 0, 0]
+	for i in board.cells.size():
+		if board.cells[i] != Board.EMPTY:
+			have[board.color_at(i)] += 1
+	for i in board.bottles.size():
+		if not (board.filled >> i) & 1 and board.bottles[i].x != Board.BLANK:
+			need[board.bottles[i].x] += board.bottles[i].y
+	for color in 6:
+		var reachable: int = have[color]
+		for a in 3:  # mixed colors can still be made from two primaries
+			for b in range(a + 1, 3):
+				if Board.mix(a, b) == color:
+					reachable += mini(maxi(board.fusions_left(), 0), mini(have[a], have[b]))
+		if need[color] > reachable:
+			return {"code": "color_short", "color": color}
+	for a in board.cells.size():
+		for b in range(a + 1, board.cells.size()):
+			if _facing(board, a, b) and _stuck(board, a) and _stuck(board, b):
+				return {"code": "blocked_pair", "cells": [a, b]}
+	return {"code": "order"}
+
+
+func _facing(board: Board, a: int, b: int) -> bool:
+	if board.cells[a] == Board.EMPTY or board.cells[b] == Board.EMPTY:
+		return false
+	var p := board.pos(a)
+	var q := board.pos(b)  # b comes after a, so it is to the right or below
+	if p.y == q.y:
+		return Board.DIRS[board.dir_at(a)] == ">" and Board.DIRS[board.dir_at(b)] == "<"
+	return p.x == q.x and Board.DIRS[board.dir_at(a)] == "v" and Board.DIRS[board.dir_at(b)] == "^"
+
+
+## True if no fusion can ever empty this cell.
+func _stuck(board: Board, i: int) -> bool:
+	if board.fusions_left() <= 0:
+		return true
+	for step in Board.STEPS:
+		var p := board.pos(i) + step
+		if board.inside(p) and board.mixable(i, p.y * board.width + p.x):
+			return false
+	return true
 
 
 func _search(board: Board) -> bool:
