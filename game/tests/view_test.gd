@@ -124,6 +124,20 @@ func run() -> void:
 	main._process(main.SWAP_TIME)
 	check("level 3 is won", main.game.board.is_won())
 	touch(main, Vector2(540, 960))
+	check("level 4 follows", main.level_index == 3 and main.game.board.fusions_left() == 2)
+
+	drag(main, 23, 22)  # keeps the cell that blocks the yellow above it
+	check("wrong survivor loses at once", main.game.lost and main.why["code"] == "blocked_pair")
+	touch(main, main.undo_rect().get_center())
+	drag(main, 10, 5)
+	pour(main, [14], main.slots.find(0))
+	main._process(main.SWAP_TIME)
+	drag(main, 22, 23)
+	for step in [[[23], 2], [[9, 20], 4], [[2, 6], 3], [[5], 1]]:  # cells, queue index
+		pour(main, step[0], main.slots.find(step[1]))
+		main._process(main.SWAP_TIME)
+	check("level 4 is won", main.game.board.is_won())
+	touch(main, Vector2(540, 960))
 	check("last level loops to level 1", main.level_index == 0)
 
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")

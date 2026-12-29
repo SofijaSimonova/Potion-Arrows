@@ -40,4 +40,17 @@ const LEVELS: Array[Dictionary] = [
 		],
 		"bottles": ["R1", "P1", "Y2"],
 	},
+	{
+		# Two deadlocks that only fusion can break, and only if the right cell survives.
+		# The left blue can make purple or green: spending it on green is a trap.
+		"hint": "Choose which potion stays.",
+		"grid": [
+			".  .  Yv .  .",
+			"B> Y> .  .  Rv",
+			"R> .  .  .  Y<",
+			".  .  .  .  .",
+			"R> .  B^ Y^ .",
+		],
+		"bottles": ["Y1", "P1", "G1", "Y2", "R2"],
+	},
 ]
