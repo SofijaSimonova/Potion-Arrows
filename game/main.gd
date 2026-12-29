@@ -441,7 +441,7 @@ func _draw_bump() -> void:
 		return
 	var cell: int = bump["cell"]
 	var time: float = bump["time"]
-	var flash := 0.55 + 0.45 * cos(time * TAU / 0.35)  # two pulses
+	var flash := 0.55 - 0.45 * cos(time * TAU / 0.35)  # two pulses, peaking on impact
 	var in_the_way := cell_rect(bump["blocker"]).grow(-8.0)
 	draw_rect(in_the_way, Color(WARNING, 0.55 * flash))
 	draw_rect(in_the_way, Color(WARNING, flash), false, 14.0)
