@@ -80,7 +80,12 @@ func run() -> void:
 	pour(main, [5], 0)  # one red into a bottle of 2
 	check("too few potions is refused", main.game.board.arrow_count() == 9 and main.message.begins_with("This bottle takes exactly 2"))
 	touch(main, main.cell_rect(5).get_center())
+	check("fourth bottle waits at the edge", main.preview_bottle() == 3
+			and main.preview_rect().get_center().x > main.slot_rect(2).end.x)
 	pour(main, [5, 8], 0)  # red 2
+	check("it stays at the edge while the pour plays", main.preview_bottle() == 3 and main.slots[0] == 3)
+	main._process(main.SLIDE_AT)
+	check("then it leaves for the queue", main.preview_bottle() == -1)
 	check("batch of 2 leaves together", main.game.board.arrow_count() == 7 and main.swaps[0]["minis"].size() == 2)
 	main._process(main.SWAP_TIME)
 	pour(main, [4, 13], 1)  # blue 2

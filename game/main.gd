@@ -20,6 +20,12 @@ const BOTTLE_LIQUIDS: Array[Texture2D] = [preload("res://assets/sprites/bottle_1
 		preload("res://assets/sprites/bottle_2_liquid.png"), preload("res://assets/sprites/bottle_3_liquid.png")]
 const BOTTLE_SCALE := 330.0 / 340.0  # the large bottle is 330 tall; the others keep proportion
 const LABEL_HEIGHT := 96.0
+# The next bottle peeks in from the right edge; its label is shifted to stay on screen.
+const PREVIEW_INSET := 25.0  # bottle center, measured from the right edge
+const PREVIEW_LABEL_SHIFT := -50.0
+const PREVIEW_LABEL_WIDTH := 140.0
+const SLIDE_AT := POUR_AT + FILL_TIME + HOLD_TIME  # the filled bottle starts to leave
+const SLIDE_TIME := MOVE_TIME * 2.0
 const COLOR_NAMES: Array[String] = ["red", "blue", "yellow", "purple", "green", "orange"]
 const WARNING := Color("ff6b6b")
 const POP_TIME := 0.25
@@ -349,6 +355,27 @@ func _blocker(i: int) -> int:
 	return -1
 
 
+func preview_rect() -> Rect2:
+	var slot := slot_rect(0)
+	slot.position.x = get_viewport_rect().size.x - PREVIEW_INSET - slot.size.x / 2.0
+	return slot
+
+
+## The queue index waiting at the edge, or -1. A bottle already promised to a slot stays
+## there on screen until the filled one starts to leave.
+func preview_bottle() -> int:
+	var waiting := -1
+	for s: int in swaps:
+		if swaps[s]["time"] < SLIDE_AT and slots[s] >= 0 and (waiting < 0 or slots[s] < waiting):
+			waiting = slots[s]
+	if waiting >= 0:
+		return waiting
+	for i in game.board.bottles.size():
+		if i not in slots and not (game.board.filled >> i) & 1:
+			return i
+	return -1
+
+
 ## Just past the board edge the arrow in cell i points to.
 func _exit_point(i: int) -> Vector2:
 	var step: Vector2i = Board.STEPS[game.board.dir_at(i)]
@@ -377,12 +404,14 @@ func _draw() -> void:
 	for i in game.board.cells.size():
 		_draw_cell(i)
 	_draw_bump()
-	_draw_next()
+	_draw_preview()
 	for s in slots.size():
 		if swaps.has(s):
 			_draw_swap(s)
 		elif slots[s] >= 0:
 			_draw_bottle(slot_rect(s), game.board.bottles[slots[s]])
+	for s in swaps:
+		_draw_arrival(s)  # in front of the bottles it passes
 	for s in swaps:
 		_draw_pour(s)  # on top of everything
 	_draw_loss()
@@ -485,8 +514,9 @@ func _draw_loss() -> void:
 				draw_rect(slot_rect(s).grow(14.0), WARNING, false, 12.0)
 				shown = true
 		if not shown:  # the bottle that falls short is still the next one
-			var size := get_viewport_rect().size
-			draw_rect(Rect2(size.x / 2.0 - 350.0, size.y - 148.0, 700.0, 66.0), WARNING, false, 8.0)
+			var edge := get_viewport_rect().size.x
+			var slot := slot_rect(0)
+			draw_rect(Rect2(edge - 165.0, slot.position.y, 180.0, slot.size.y + 30.0), WARNING, false, 12.0)
 
 
 func _draw_cell(i: int) -> void:
@@ -575,20 +605,43 @@ func _draw_pour(s: int) -> void:
 		_draw_mini(at, width, swap["liquid"], potion["dir"], tilt)
 
 
+## The filled bottle: it fills, holds with its tick, then drops off the screen.
 func _draw_swap(s: int) -> void:
 	var swap: Dictionary = swaps[s]
 	var time: float = swap["time"]
+	if time >= SLIDE_AT + MOVE_TIME:
+		return
 	var rect := slot_rect(s)
 	var below := get_viewport_rect().size.y - rect.position.y  # just off the screen
-	var leave_at := POUR_AT + FILL_TIME + HOLD_TIME
-	if time < leave_at + MOVE_TIME:
-		var out := clampf((time - leave_at) / MOVE_TIME, 0.0, 1.0)
-		rect.position.y += below * out * out
-		_draw_bottle(rect, swap["info"], clampf((time - POUR_AT) / FILL_TIME, 0.0, 1.0), swap["liquid"])
-	elif slots[s] >= 0:
-		var left := 1.0 - clampf((time - leave_at - MOVE_TIME) / MOVE_TIME, 0.0, 1.0)
-		rect.position.y += below * left * left
-		_draw_bottle(rect, game.board.bottles[slots[s]])
+	var out := clampf((time - SLIDE_AT) / MOVE_TIME, 0.0, 1.0)
+	rect.position.y += below * out * out
+	_draw_bottle(rect, swap["info"], clampf((time - POUR_AT) / FILL_TIME, 0.0, 1.0), swap["liquid"])
+
+
+## The preview bottle on its way into slot s.
+func _draw_arrival(s: int) -> void:
+	var time: float = swaps[s]["time"]
+	if time < SLIDE_AT or slots[s] < 0:
+		return
+	var t := smoothstep(0.0, 1.0, (time - SLIDE_AT) / SLIDE_TIME)
+	var rect := slot_rect(s)
+	rect.position.x = lerpf(preview_rect().position.x, rect.position.x, t)
+	_draw_bottle(rect, game.board.bottles[slots[s]], 0.0, BLANK_COLOR,
+			lerpf(PREVIEW_LABEL_SHIFT, 0.0, t), lerpf(PREVIEW_LABEL_WIDTH, 180.0, t))
+
+
+func _draw_preview() -> void:
+	var next := preview_bottle()
+	if next < 0:
+		return
+	var rect := preview_rect()
+	# A new one comes in from off screen while the previous one slides away.
+	for s: int in swaps:
+		var time: float = swaps[s]["time"]
+		if time >= SLIDE_AT:
+			rect.position.x += 220.0 * (1.0 - smoothstep(0.0, 1.0, (time - SLIDE_AT) / SLIDE_TIME))
+			break
+	_draw_bottle(rect, game.board.bottles[next], 0.0, BLANK_COLOR, PREVIEW_LABEL_SHIFT, PREVIEW_LABEL_WIDTH)
 
 
 ## Where the glass goes inside a slot: standing on its label.
@@ -598,12 +651,14 @@ func _bottle_box(rect: Rect2, takes: int) -> Rect2:
 
 
 ## `level` is how full the bottle is, 0 to 1. The label says what goes in it.
-func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COLOR) -> void:
+func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COLOR,
+		label_shift := 0.0, label_width := 180.0) -> void:
 	var color := BLANK_COLOR if info.x == Board.BLANK else COLORS[info.x]
 	var box := _bottle_box(rect, info.y)
 	draw_texture_rect(BOTTLES[info.y - 1], box, false)
 	_draw_liquid(BOTTLE_LIQUIDS[info.y - 1], box, level, Color(liquid, 0.85))
-	var label := Rect2(rect.get_center().x - 90.0, rect.end.y - LABEL_HEIGHT + 22.0, 180.0, LABEL_HEIGHT)
+	var label := Rect2(rect.get_center().x + label_shift - label_width / 2.0, rect.end.y - LABEL_HEIGHT + 22.0,
+			label_width, LABEL_HEIGHT)
 	_draw_plate(label, color.darkened(0.3), color.lightened(0.45))
 	var middle := label.get_center()
 	var dots_at := middle
@@ -652,17 +707,6 @@ func _draw_recipe(center: Vector2, color: int) -> void:
 				draw_circle(at, 16.0, COLORS[pair[0]])
 			draw_line(center + Vector2(-9, 0), center + Vector2(9, 0), Color.WHITE, 6.0)
 			draw_line(center + Vector2(0, -9), center + Vector2(0, 9), Color.WHITE, 6.0)
-
-
-func _draw_next() -> void:
-	var board: Board = game.board
-	for i in board.bottles.size():
-		if i not in slots and not (board.filled >> i) & 1:
-			var size := get_viewport_rect().size
-			var info := board.bottles[i]
-			var color_name: String = "any" if info.x == Board.BLANK else COLOR_NAMES[info.x]
-			_text("Next bottle: %s, takes %d" % [color_name, info.y], Vector2(0, size.y - 100.0), size.x, 40)
-			return
 
 
 func _text(text: String, at: Vector2, width: float, font_size: int) -> void:
