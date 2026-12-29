@@ -1,0 +1,16 @@
+# Godot
+.godot/
+*.import
+export_credentials.cfg
+# Builds and secrets
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+.env
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+__pycache__/
