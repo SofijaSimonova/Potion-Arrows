@@ -586,11 +586,27 @@ func _draw_bottle(rect: Rect2, info: Vector2i, level := 0.0, liquid := BLANK_COL
 		draw_polyline(PackedVector2Array([middle + Vector2(-50, 0), middle + Vector2(-12, 40),
 				middle + Vector2(55, -40)]), Color.WHITE, 18.0)
 		return
+	if info.x >= 3:
+		_draw_recipe(Vector2(body.get_center().x, body.position.y + 55.0), info.x)
 	if info.x == Board.BLANK:
 		_text("ANY", Vector2(body.position.x, body.position.y + 80.0), body.size.x, 48)
 	# One dot per arrow the bottle takes.
 	for n in info.y:
 		draw_circle(body.get_center() + Vector2((n - (info.y - 1) / 2.0) * 56.0, 50.0), 20.0, Color.WHITE)
+
+
+## The two colors that make a mixed one, as "dot + dot" on its bottle.
+func _draw_recipe(center: Vector2, color: int) -> void:
+	for a in 3:
+		for b in range(a + 1, 3):
+			if Board.mix(a, b) != color:
+				continue
+			for pair in [[a, -52.0], [b, 52.0]]:
+				var at := center + Vector2(pair[1], 0)
+				draw_circle(at, 30.0, Color.WHITE)
+				draw_circle(at, 24.0, COLORS[pair[0]])
+			draw_line(center + Vector2(-13, 0), center + Vector2(13, 0), Color.WHITE, 8.0)
+			draw_line(center + Vector2(0, -13), center + Vector2(0, 13), Color.WHITE, 8.0)
 
 
 func _draw_next() -> void:
