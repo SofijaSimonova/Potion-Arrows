@@ -39,7 +39,7 @@ save(liquid_mask(small, 0.36, 0.075), "potion_liquid.png", 300 / small.height)
 # The three queue bottles share one scale, so their proportions are kept.
 sheet = Image.open("art_source/bottles_by_size.png").convert("RGBA")
 pieces = [trim(sheet.crop(box)) for box in ((0, 0, 516, 1024), (516, 0, 1008, 1024), (1008, 0, 1536, 1024))]
-scale = 340 / pieces[2].height
+scale = 480 / pieces[2].height
 for number, (piece, shoulder) in enumerate(zip(pieces, (0.34, 0.31, 0.29)), 1):
     save(piece, "bottle_%d.png" % number, scale)
     save(liquid_mask(piece, shoulder, 0.11), "bottle_%d_liquid.png" % number, scale)
