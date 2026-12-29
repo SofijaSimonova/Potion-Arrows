@@ -11,11 +11,18 @@ Builder's observations, recorded after the twist was chosen.
 - **Liked / didn't like:** I liked the simple main mechanic and that difficulty comes from planning the order, not from complicated controls. After understanding it, some levels started feeling repetitive. Another mechanic that changes how players approach the board could make it more interesting.
 
 ## Playtest 1 (Session 2): four testers, Testers A-D, on the build with Levels 1-3
-Builder's observations, for the group as a whole (not recorded per tester).
+Before the hand demos were added. Builder's observations for the group:
 
 - **Where they got stuck:** they did not intuitively understand that you tap a potion and then tap the bottle, or that you drag one potion onto another to fuse.
 - **What surprised the builder:** none of the four really paid attention to the written instructions. The main problem was understanding the controls, not the mechanics.
 - **Builder's own phone test:** dragging, fusion, bottle filling, Undo, Restart and losing all worked without issues.
+
+**Comments per tester** (lightly reworded by the builder for clarity, feedback unchanged):
+
+- **Tester A:** "The instructions were technically there, but they weren't noticeable enough. I liked the batch-selection mechanic because it requires you to inspect the arrows and their directions before deciding which ones to select. I also liked that color mixing is only possible when the arrows are pointing in the same direction. It adds another layer of planning to the game."
+- **Tester B:** "The instructions weren't clear enough, particularly when it came to selecting the arrows and the bottle they should go into. I also think the game should explain that players need to pay attention to the paths the arrows can take when leaving the board. On the positive side, I found the color-mixing mechanic quite unique and interesting."
+- **Tester C:** "It took me some time to notice the instructions on the screen, so I wasn't always sure what I was supposed to do next. I really liked the color-mixing concept. I also think combining two different puzzle mechanics, the block/unblock mechanic and filling potion bottles, makes the game more interesting and gives it more depth."
+- **Tester D:** "I wasn't sure about the correct order for filling a bottle when a batch required multiple arrows. Potion–bottle–potion–bottle, or potion–potion–bottle? This wasn't immediately clear to me. One thing I really enjoyed, though, was the satisfying feeling of completing a level."
 
 | # | Session | Version | What changed | Why (evidence) | Result |
 |---|---|---|---|---|---|
