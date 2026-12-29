@@ -614,16 +614,18 @@ func _draw_recipe(center: Vector2, color: int) -> void:
 			draw_line(center + Vector2(0, -13), center + Vector2(0, 13), Color.WHITE, 8.0)
 
 
+## Every bottle still waiting, in order.
 func _draw_next() -> void:
 	var board: Board = game.board
+	var waiting: Array[String] = []
 	for i in board.bottles.size():
 		if i not in slots and not (board.filled >> i) & 1:
-			var size := get_viewport_rect().size
 			var info := board.bottles[i]
-			var color_name: String = "any" if info.x == Board.BLANK \
-					else COLOR_NAMES[info.x]
-			_text("Next bottle: %s, takes %d" % [color_name, info.y], Vector2(0, size.y - 100.0), size.x, 40)
-			return
+			var color_name: String = "any" if info.x == Board.BLANK else COLOR_NAMES[info.x]
+			waiting.append("%s takes %d" % [color_name, info.y])
+	if not waiting.is_empty():
+		var size := get_viewport_rect().size
+		_text("Next: " + ", then ".join(waiting), Vector2(0, size.y - 100.0), size.x, 40)
 
 
 func _text(text: String, at: Vector2, width: float, font_size: int) -> void:
