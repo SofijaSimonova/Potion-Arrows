@@ -13,18 +13,13 @@
 
 ## Moves
 1. **Fill:** choose a slot and select exactly as many arrows as its size, all one color, all free **before** any of them leaves. They leave together.
-2. **Fuse:** tap arrow A, then arrow B. They must be orthogonal neighbors, face the same direction, and be two *different primary* colors. A's cell empties; B's cell gets the mixed color and keeps the direction. Neither needs to be free.
+2. **Fuse:** drag arrow A onto arrow B. They must be orthogonal neighbors, face the same direction, and be two *different primary* colors. A's cell empties; B's cell gets the mixed color and keeps the direction. Neither needs to be free.
 
 | Red + Blue | Red + Yellow | Blue + Yellow |
 |---|---|---|
 | Purple | Orange | Green |
 
 Mixed colors cannot fuse again.
-
-## End of level
-- **Win:** every bottle in the queue is filled and the board is empty.
-- **Stuck:** no legal fill (for the 3 active bottles) and no legal fuse. Show Restart.
-- Restart is always available, because a level can become unwinnable while moves remain.
 
 ## Fusions: how many, and mistakes
 **How the player knows.** A counter shows **Fusions left**. It equals *arrows on the board − space left in the bottles*, so it is exact: the level needs that many fusions, no more and no fewer. Filling never changes it; each fusion lowers it by one. The first fusion level says: "Use every fusion to clear the board."
@@ -44,7 +39,7 @@ The first three are exact reasons. The last one is honest but general. If the so
 
 ## End of level
 - **Win:** every bottle is filled and the board is empty.
-- **Lost:** the check above. Restart is also always available.
+- **Lost:** the check above (it includes having no legal move left). Restart is also always available.
 
 ## Controls (touch)
 - **Fill:** tap arrows to select them, then tap a bottle.
