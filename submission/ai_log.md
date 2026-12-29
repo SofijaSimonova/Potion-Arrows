@@ -54,3 +54,7 @@ Raw and honest. One block per session. No API keys, private information or other
 - The first bottle swap was instant, so a completed bottle was not visible. The builder reported it (`04935bc`).
 - It taught the controls with text only. Four testers did not read it, and the builder asked for visual demos (`8dbb298`). Level 2 got a demo only when the builder asked (`17fca7b`).
 - Caught by the AI's own checks before or just after committing: a type error that stopped the view script loading; bottles drawn off center; an edit script with a syntax error whose following test run had only tested the old code; the blocked flash being faintest at the moment of impact (`a7c1119`, fixed in `11d7386`).
+
+## Session 3 (so far)
+**Where the AI was wrong**
+- Its first Level 5 (`4d7d809`) was tuned for difficulty using random play. It only ranked candidates by how often losses had a clear reason instead of requiring it, and showed just 4 of 8 bottles. The builder rejected it: players could lose without knowing why. Replaced with a level where every loss has a specific reason, enforced by a test.

@@ -100,6 +100,11 @@ func _init() -> void:
 	check("level 3: pouring the needed red loses", not wins(wasted))
 	check("reason: no way to make purple", why["code"] == "color_short" and why["color"] == 3)
 
+	var fifth := Solver.new().loss_reasons(make(Levels.LEVELS[4]))
+	print("      level 5 ways to lose: ", fifth)
+	check("level 5: every loss has a clear reason", not fifth.is_empty() and not fifth.has("order"))
+	print("      level 4 ways to lose: ", Solver.new().loss_reasons(make(Levels.LEVELS[3])))
+
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)
 

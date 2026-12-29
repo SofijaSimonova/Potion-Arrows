@@ -467,9 +467,14 @@ func _draw_loss() -> void:
 		for i: int in why["cells"]:
 			draw_rect(cell_rect(i).grow(-8.0), WARNING, false, 14.0)
 	elif why.get("code", "") == "color_short":
+		var shown := false
 		for s in slots.size():
 			if slots[s] >= 0 and game.board.bottles[slots[s]].x == why["color"]:
 				draw_rect(slot_rect(s).grow(14.0), WARNING, false, 12.0)
+				shown = true
+		if not shown:  # the bottle that falls short is still the next one
+			var size := get_viewport_rect().size
+			draw_rect(Rect2(size.x / 2.0 - 350.0, size.y - 148.0, 700.0, 66.0), WARNING, false, 8.0)
 
 
 func _draw_cell(i: int) -> void:

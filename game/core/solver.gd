@@ -61,6 +61,33 @@ func explain(board: Board) -> Dictionary:
 	return {"code": "order"}
 
 
+## Every way to step from a winnable position into a lost one, counted by the reason
+## shown. Stops at the first vague one. Empty if there are too many positions to check.
+func loss_reasons(start: Board, max_states := 4000) -> Dictionary:
+	var reasons := {}
+	var seen := {}
+	var queue: Array[Board] = [start]
+	while not queue.is_empty():
+		var board: Board = queue.pop_back()
+		for move in board.legal_moves():
+			var next := board.copy() as Board
+			next.apply(move)
+			var key := [next.cells, next.filled]
+			if seen.has(key):
+				continue
+			seen[key] = true
+			if seen.size() > max_states:
+				return {}
+			if solve_board(next)["solvable"]:
+				queue.append(next)
+			else:
+				var code: String = explain(next)["code"]
+				reasons[code] = reasons.get(code, 0) + 1
+				if code == "order":
+					return reasons
+	return reasons
+
+
 ## Neighbors that could still fuse into `color`. Arrows never move, so no new pairs appear.
 func _pairs(board: Board, color: int) -> int:
 	var total := 0

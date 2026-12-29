@@ -1,12 +1,16 @@
 extends SceneTree
-## Level search: random boards, kept only if the solver and the difficulty checks agree.
+## Level search for a hard but readable level: the whole bottle queue is on screen, and
+## every possible losing move has a reason the game can name.
 ## Run: godot --headless --path game -s tools/generate_level.gd -- <seed> <seconds>
 
 const Board := preload("res://core/board.gd")
 const Solver := preload("res://core/solver.gd")
 
 const SIDE := 5
-const PAIRS := [[0, 1], [1, 2], [0, 2]]  # one fusion each: purple, green, orange
+const PAIRS := [[0, 1], [1, 2], [0, 2]]  # purple, green, orange
+const FUSIONS := 3
+const BOTTLES := 4  # 3 slots and the next one
+const MAX_STATES := 4000
 const EXTRAS := 6
 const PLAYOUTS := 300
 
@@ -27,7 +31,7 @@ func _init() -> void:
 		var score := judge(level)
 		if not score.is_empty():
 			found.append(score)
-	found.sort_custom(func(a, b): return a["explained"] > b["explained"])
+	found.sort_custom(func(a, b): return a["random_win"] < b["random_win"])
 	print("tried %d, kept %d" % [tried, found.size()])
 	for score in found.slice(0, 3):
 		print(JSON.stringify(score))
@@ -37,7 +41,8 @@ func _init() -> void:
 func random_level() -> Dictionary:
 	var cells := {}  # index -> [color, direction]
 	var counts := [0, 0, 0, 0, 0, 0]
-	for pair: Array in PAIRS:
+	for n in FUSIONS:
+		var pair: Array = PAIRS[rng.randi_range(0, 2)]
 		var a := rng.randi_range(0, SIDE * SIDE - 1)
 		var b := a + (1 if rng.randf() < 0.5 else SIDE)
 		if b >= SIDE * SIDE or (b == a + 1 and b % SIDE == 0) or cells.has(a) or cells.has(b):
@@ -46,7 +51,7 @@ func random_level() -> Dictionary:
 		cells[a] = [pair[0], dir]
 		cells[b] = [pair[1], dir]
 		counts[Board.mix(pair[0], pair[1])] += 1
-	while cells.size() < PAIRS.size() * 2 + EXTRAS:
+	while cells.size() < FUSIONS * 2 + EXTRAS:
 		var i := rng.randi_range(0, SIDE * SIDE - 1)
 		if not cells.has(i):
 			cells[i] = [rng.randi_range(0, 2), rng.randi_range(0, 3)]
@@ -61,11 +66,10 @@ func random_level() -> Dictionary:
 				primary.append(bottles.size())
 			bottles.append(Board.COLORS[color] + str(size))
 			left -= size
-	if primary.size() < 2:
+	if bottles.size() != BOTTLES or primary.is_empty():
 		return {}
-	for n in 2:
-		var pick: int = primary.pop_at(rng.randi_range(0, primary.size() - 1))
-		bottles[pick] = "?" + bottles[pick][1]
+	var pick: int = primary[rng.randi_range(0, primary.size() - 1)]
+	bottles[pick] = "?" + bottles[pick][1]
 	for i in range(bottles.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var swap := bottles[i]
@@ -98,7 +102,7 @@ func judge(level: Dictionary) -> Dictionary:
 			board.apply(moves[rng.randi_range(0, moves.size() - 1)])
 		wins += int(board.is_won())
 	var rate := float(wins) / PLAYOUTS
-	if rate < 0.003 or rate > 0.04:
+	if rate < 0.01 or rate > 0.08:
 		return {}
 	var solver := Solver.new()
 	solver.node_limit = 20000
@@ -111,43 +115,14 @@ func judge(level: Dictionary) -> Dictionary:
 		var next := start.copy() as Board
 		next.apply(move)
 		safe += int(solver.solve_board(next)["solvable"])
-	if safe < 2 or safe * 2 > openings.size():
+	if safe * 2 < openings.size() or safe == openings.size():
 		return {}
-	# Along the solution: can the wrong color in an "any" bottle lose the level?
-	var any_trap := false
-	var board := start.copy() as Board
-	for step: Dictionary in result["moves"]:
-		for move in board.legal_moves():
-			if not any_trap and move.has("bottle") and board.bottles[move["bottle"]].x == Board.BLANK:
-				var next := board.copy() as Board
-				next.apply(move)
-				var check := solver.solve_board(next)
-				any_trap = check["proven"] and not check["solvable"]
-		board.apply(step)
-	if not any_trap:
+	var reasons := Solver.new().loss_reasons(start, MAX_STATES)
+	# Readable: nothing vague, and the "any" bottle and the fusions can both go wrong.
+	if reasons.is_empty() or reasons.has("order") or not reasons.has("color_short") \
+			or not reasons.has("blocked_pair"):
 		return {}
-	# Sample losing positions: how many get a specific reason, and how slow is the check?
-	var losses := 0
-	var explained := 0
-	var slowest := 0
-	for n in 60:
-		var game := start.copy() as Board
-		while not game.is_won():
-			var moves := game.legal_moves()
-			if moves.is_empty():
-				break
-			game.apply(moves[rng.randi_range(0, moves.size() - 1)])
-			var before := Time.get_ticks_usec()
-			var check := solver.solve_board(game)
-			slowest = maxi(slowest, Time.get_ticks_usec() - before)
-			if not check["solvable"]:
-				losses += 1
-				explained += int(solver.explain(game)["code"] != "order")
-				break
-	if slowest > 60000:
-		return {}
-	return {"level": level, "random_win": rate, "openings": openings.size(), "safe": safe,
-			"explained": float(explained) / maxi(losses, 1), "slowest_ms": slowest / 1000.0}
+	return {"level": level, "random_win": rate, "openings": openings.size(), "safe": safe, "reasons": reasons}
 
 
 func has_deadlock(board: Board) -> bool:
