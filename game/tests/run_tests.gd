@@ -4,6 +4,7 @@ extends SceneTree
 const Board := preload("res://core/board.gd")
 const Solver := preload("res://core/solver.gd")
 const GameState := preload("res://core/game_state.gd")
+const Levels := preload("res://levels.gd")
 
 var failures := 0
 
@@ -80,6 +81,9 @@ func _init() -> void:
 	game.play({"bottle": 0, "cells": [2]})
 	game.play({"bottle": 1, "cells": [3]})
 	check("no undo after winning", game.board.is_won() and not game.can_undo())
+
+	for i in Levels.LEVELS.size():
+		check("level %d is winnable" % (i + 1), solves(Levels.LEVELS[i]))
 
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)
