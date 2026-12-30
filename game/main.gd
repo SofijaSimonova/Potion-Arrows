@@ -594,20 +594,12 @@ func _draw_restart_button() -> void:
 
 func popup_panel() -> Rect2:
 	var size := get_viewport_rect().size
-	return Rect2(size.x / 2.0 - 440.0, size.y / 2.0 - 430.0, 880.0, 860.0)
+	return Rect2(size.x / 2.0 - 440.0, size.y / 2.0 - 400.0, 880.0, 800.0)
 
 
 func popup_button() -> Rect2:
 	var panel := popup_panel()
-	return Rect2(panel.get_center().x - 270.0, panel.end.y - 270.0, 540.0, 140.0)
-
-
-## Undo is offered only when the loss was announced on the move that caused it.
-func popup_undo_rect() -> Rect2:
-	if popup != "lost" or game.told_late or not game.can_undo():
-		return Rect2()
-	var button := popup_button()
-	return Rect2(button.position.x + 80.0, button.end.y + 24.0, 380.0, 84.0)
+	return Rect2(panel.get_center().x - 270.0, panel.end.y - 210.0, 540.0, 140.0)
 
 
 func popup_title() -> String:
@@ -631,8 +623,6 @@ func _tap_popup(at: Vector2) -> void:
 		return  # not there yet; a hurried tap shouldn't skip it
 	if popup_button().has_point(at):
 		load_level(level_index if popup == "lost" else (level_index + 1) % Levels.LEVELS.size())
-	elif popup_undo_rect().has_point(at):
-		undo()
 
 
 func _draw_popup() -> void:
@@ -668,11 +658,6 @@ func _draw_popup() -> void:
 	_draw_plate(Rect2(button.position + Vector2(0, 8), button.size), Color(0, 0, 0, 0.4), Color(0, 0, 0, 0.0))
 	_draw_plate(button, Color("2f9e62") if won else Color("b4552d"), GOLD)
 	_text(_popup_button_label(), button.position + Vector2(0, 90), button.size.x, 60)
-	var second := popup_undo_rect()
-	if second.has_area():
-		second.position.y += drop
-		_draw_plate(second, Color("3a2d66"), Color(GOLD, 0.6))
-		_text("Undo last move (%d)" % game.undos_left, second.position + Vector2(0, 55), second.size.x, 36)
 
 
 ## Outlines whatever the loss message is talking about.

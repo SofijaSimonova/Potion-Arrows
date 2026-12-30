@@ -116,10 +116,14 @@ func run() -> void:
 			and main.popup_text() == "No way left to make purple.")
 	touch(main, main.cell_rect(5).get_center())
 	check("no picking once lost", main.selected.is_empty())
-	main._process(1.0)
-	touch(main, main.popup_undo_rect().get_center())
-	check("undo brings the red back", not main.game.lost and main.game.board.cells[4] != -1 and main.game.undos_left == 1)
-	check("undo restores the red bottle", main.slots[0] == 0)
+	next(main)
+	check("Try Again brings the red back", not main.game.lost and main.game.board.cells[4] != -1
+			and main.level_index == 2)
+	pour(main, [0, 13], 2)
+	main._process(main.SWAP_TIME)
+	touch(main, main.undo_rect().get_center())
+	check("undo restores the potions and uses one up", main.game.board.arrow_count() == 5
+			and main.game.undos_left == 1)
 
 	drag(main, 4, 5)
 	check("drag fuses into purple", main.game.board.cells[4] == -1 and main.game.board.color_at(5) == 3
@@ -141,8 +145,7 @@ func run() -> void:
 
 	drag(main, 23, 22)  # keeps the cell that blocks the yellow above it
 	check("wrong survivor loses at once", main.game.lost and main.why["code"] == "blocked_pair")
-	main._process(1.0)
-	touch(main, main.popup_undo_rect().get_center())
+	next(main)
 	drag(main, 10, 5)
 	pour(main, [14], main.slots.find(0))
 	main._process(main.SWAP_TIME)
@@ -184,8 +187,7 @@ func run() -> void:
 	for bottle: int in main.game.board.active_bottles():
 		green_active = green_active or main.game.board.bottles[bottle].x == 4
 	print("      announced with green active: ", green_active)
-	check("announced later, with only Try Again", main.popup == "lost" and main.game.told_late
-			and not main.popup_undo_rect().has_area())
+	check("announced later", main.popup == "lost")
 	main._process(1.0)
 	touch(main, main.popup_button().get_center())
 	check("Try Again restarts the level", main.popup == "" and main.level_index == 4

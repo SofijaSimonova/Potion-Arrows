@@ -10,7 +10,6 @@ var board: Board
 var undos_left := UNDOS_PER_LEVEL
 var loss := {}  # why the level can no longer be won (Solver.explain); empty while it can
 var lost := false  # the player has been told: only undo or restart from here
-var told_late := false  # the level was already lost before the player could see why
 
 var _level: Dictionary
 var _history: Array = []  # [board, loss] as they were before each move
@@ -27,7 +26,6 @@ func restart() -> void:
 	undos_left = UNDOS_PER_LEVEL
 	loss = {}
 	lost = false
-	told_late = false
 	_history.clear()
 
 
@@ -49,7 +47,6 @@ func play(move: Dictionary) -> bool:
 		if result["proven"] and not result["solvable"]:
 			loss = solver.explain(board)
 	lost = not loss.is_empty() and _can_tell()
-	told_late = lost and already
 	return true
 
 
@@ -83,5 +80,4 @@ func undo() -> bool:
 	loss = before[1]
 	undos_left -= 1
 	lost = false  # moves stop once the player is told, so they didn't know back then
-	told_late = false
 	return true

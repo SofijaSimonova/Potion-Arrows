@@ -26,7 +26,7 @@ Mixed colors cannot fuse again.
 
 **At 0, fusing is blocked.** Dragging onto a neighbor bounces back with "No fusions left: every arrow is needed for a bottle."
 
-**A fusion too early, or onto the wrong cell.** The counter can't catch this, so after **every move** the solver checks whether the level can still be won. If it can't, a popup says why, with **Try Again** and, if the move just made caused it, **Undo**. Exception: a shortage for a bottle that is still in the queue is announced only once such a bottle is in a slot (or no move is left), so the queue isn't spoiled.
+**A fusion too early, or onto the wrong cell.** The counter can't catch this, so after **every move** the solver checks whether the level can still be won. If it can't, a popup says why, with **Try Again**. Undo (top button) works only while the level isn't announced as lost. Exception: a shortage for a bottle that is still in the queue is announced only once such a bottle is in a slot (or no move is left), so the queue isn't spoiled.
 
 | Why it is lost | Message | Highlight |
 |---|---|---|
