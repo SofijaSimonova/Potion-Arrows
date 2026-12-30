@@ -8,10 +8,12 @@ const UNDOS_PER_LEVEL := 2
 
 var board: Board
 var undos_left := UNDOS_PER_LEVEL
-var lost := false  # proven unwinnable: only undo or restart from here
+var loss := {}  # why the level can no longer be won (Solver.explain); empty while it can
+var lost := false  # the player has been told: only undo or restart from here
+var told_late := false  # the level was already lost before the player could see why
 
 var _level: Dictionary
-var _history: Array[Board] = []  # the board before each move
+var _history: Array = []  # [board, loss] as they were before each move
 
 
 func start(level: Dictionary) -> void:
@@ -23,7 +25,9 @@ func restart() -> void:
 	board = Board.new()
 	board.load_level(_level)
 	undos_left = UNDOS_PER_LEVEL
+	loss = {}
 	lost = false
+	told_late = false
 	_history.clear()
 
 
@@ -35,12 +39,35 @@ func play(move: Dictionary) -> bool:
 			else board.can_fuse(move["from"], move["to"])
 	if not legal:
 		return false
-	_history.append(board.copy() as Board)
+	_history.append([board.copy(), loss])
 	board.apply(move)
-	var result := Solver.new().solve_board(board)
-	# If the search gave up, say nothing rather than guess.
-	lost = result["proven"] and not result["solvable"]
+	var already := not loss.is_empty()
+	if not already:
+		var solver := Solver.new()
+		var result := solver.solve_board(board)
+		# If the search gave up, say nothing rather than guess.
+		if result["proven"] and not result["solvable"]:
+			loss = solver.explain(board)
+	lost = not loss.is_empty() and _can_tell()
+	told_late = lost and already
 	return true
+
+
+## A shortage for a bottle that hasn't arrived yet isn't announced, so the queue isn't
+## spoiled: it waits until such a bottle is in a slot, or until no move is left.
+func _can_tell() -> bool:
+	var wanted: int
+	match loss["code"]:
+		"color_short":
+			wanted = loss["color"]
+		"any_short":
+			wanted = Board.BLANK
+		_:
+			return true
+	for bottle in board.active_bottles():
+		if board.bottles[bottle].x == wanted:
+			return true
+	return board.legal_moves().is_empty()
 
 
 func can_undo() -> bool:
@@ -51,7 +78,10 @@ func can_undo() -> bool:
 func undo() -> bool:
 	if not can_undo():
 		return false
-	board = _history.pop_back()
+	var before: Array = _history.pop_back()
+	board = before[0]
+	loss = before[1]
 	undos_left -= 1
-	lost = false  # moves stop once lost, so the previous board was still winnable
+	lost = false  # moves stop once the player is told, so they didn't know back then
+	told_late = false
 	return true

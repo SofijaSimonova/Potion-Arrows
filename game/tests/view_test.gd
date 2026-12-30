@@ -61,8 +61,14 @@ func run() -> void:
 		check("animation finishes", main.swaps.is_empty())
 	check("level is won", main.game.board.is_won())
 	check("hand gone after playing", main.tutorial().is_empty())
-	touch(main, Vector2(540, 960))
-	check("tap after winning opens level 2", main.level_index == 1 and main.game.board.arrow_count() == 9)
+	check("win popup opens", main.popup == "won" and main.popup_title() == "Level Complete!")
+	touch(main, main.popup_button().get_center())
+	check("a hurried tap doesn't skip it", main.level_index == 0)
+	main._process(1.0)
+	touch(main, Vector2(540, 100))
+	check("only the button continues", main.level_index == 0)
+	next(main)
+	check("button opens level 2", main.level_index == 1 and main.game.board.arrow_count() == 9)
 
 	var at := func(cell: int) -> Vector2: return main.cell_rect(cell).get_center()
 	var red: Vector2 = main.slot_rect(0).get_center()
@@ -96,8 +102,8 @@ func run() -> void:
 	pour(main, [2, 11], 0)  # the queued red 2 took slot 0
 	main._process(main.SWAP_TIME)
 	check("level 2 is won", main.game.board.is_won())
-	touch(main, Vector2(540, 960))
-	check("level 3 follows", main.level_index == 2 and main.show_counter)
+	next(main)
+	check("level 3 follows", main.level_index == 2 and main.popup == "")
 	check("level 3 shows the drag", main.tutorial().get("drag", []) == [4, 5])
 
 	drag(main, 4, 13)
@@ -106,10 +112,12 @@ func run() -> void:
 	main._process(main.SWAP_TIME)
 	pour(main, [4], 0)  # spends the red that purple needs
 	main._process(main.SWAP_TIME)
-	check("loss is explained", main.game.lost and main.message.begins_with("No way left to make purple."))
+	check("loss is explained", main.game.lost and main.popup == "lost"
+			and main.popup_text() == "No way left to make purple.")
 	touch(main, main.cell_rect(5).get_center())
 	check("no picking once lost", main.selected.is_empty())
-	touch(main, main.undo_rect().get_center())
+	main._process(1.0)
+	touch(main, main.popup_undo_rect().get_center())
 	check("undo brings the red back", not main.game.lost and main.game.board.cells[4] != -1 and main.game.undos_left == 1)
 	check("undo restores the red bottle", main.slots[0] == 0)
 
@@ -128,12 +136,13 @@ func run() -> void:
 	pour(main, [7], 0)
 	main._process(main.SWAP_TIME)
 	check("level 3 is won", main.game.board.is_won())
-	touch(main, Vector2(540, 960))
+	next(main)
 	check("level 4 follows", main.level_index == 3 and main.game.board.fusions_left() == 2)
 
 	drag(main, 23, 22)  # keeps the cell that blocks the yellow above it
 	check("wrong survivor loses at once", main.game.lost and main.why["code"] == "blocked_pair")
-	touch(main, main.undo_rect().get_center())
+	main._process(1.0)
+	touch(main, main.popup_undo_rect().get_center())
 	drag(main, 10, 5)
 	pour(main, [14], main.slots.find(0))
 	main._process(main.SWAP_TIME)
@@ -142,7 +151,7 @@ func run() -> void:
 		pour(main, step[0], main.slots.find(step[1]))
 		main._process(main.SWAP_TIME)
 	check("level 4 is won", main.game.board.is_won())
-	touch(main, Vector2(540, 960))
+	next(main)
 	check("level 5 follows", main.level_index == 4 and main.game.board.fusions_left() == 4)
 	var solution: Array = load("res://core/solver.gd").new().solve_board(main.game.board)["moves"]
 	for move: Dictionary in solution:
@@ -152,11 +161,44 @@ func run() -> void:
 		else:
 			drag(main, move["from"], move["to"])
 	check("level 5 is won by touch", main.game.board.is_won())
-	touch(main, Vector2(540, 960))
+	next(main)
 	check("last level loops to level 1", main.level_index == 0)
+
+	main.load_level(4)
+	drag(main, 23, 18)  # red and blue fused: the green bottle, still in the queue, can't be made
+	check("a hidden shortage isn't announced", not main.game.lost and main.popup == ""
+			and main.game.loss.get("code") == "color_short" and main.game.loss.get("color") == 4)
+	while not main.game.lost:
+		var move: Dictionary = {}
+		for candidate: Dictionary in main.game.board.legal_moves():
+			if candidate.has("bottle"):
+				move = candidate
+				break
+		if move.is_empty():
+			move = main.game.board.legal_moves()[0]
+			drag(main, move["from"], move["to"])
+		else:
+			pour(main, move["cells"], main.slots.find(move["bottle"]))
+			main._process(main.SWAP_TIME)
+	var green_active := false
+	for bottle: int in main.game.board.active_bottles():
+		green_active = green_active or main.game.board.bottles[bottle].x == 4
+	print("      announced with green active: ", green_active)
+	check("announced later, with only Try Again", main.popup == "lost" and main.game.told_late
+			and not main.popup_undo_rect().has_area())
+	main._process(1.0)
+	touch(main, main.popup_button().get_center())
+	check("Try Again restarts the level", main.popup == "" and main.level_index == 4
+			and main.game.board.arrow_count() == 13 and main.game.loss.is_empty())
 
 	print("FAILED: %d" % failures if failures else "ALL TESTS PASSED")
 	quit(1 if failures else 0)
+
+
+## Presses the popup's button once it has risen into place.
+func next(main: Node) -> void:
+	main._process(1.0)
+	touch(main, main.popup_button().get_center())
 
 
 func pour(main: Node, cells: Array, slot: int) -> void:

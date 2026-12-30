@@ -7,6 +7,9 @@ const Levels := preload("res://levels.gd")
 const Solver := preload("res://core/solver.gd")
 const Fx := preload("res://fx.gd")
 const Sfx := preload("res://sfx.gd")
+const FONT := preload("res://assets/fonts/Almendra-Bold.ttf")
+const GOLD := Color("e9b95c")
+const INK := Color("140f2e")
 
 const COLORS: Array[Color] = [
 	Color("e5484d"), Color("3b82f6"), Color("f5c518"),  # red, blue, yellow
@@ -56,7 +59,6 @@ var selected: Array[int] = []  # cells picked for the next pour
 var slots: Array[int] = []  # queue index shown in each slot, -1 = empty
 var message := ""
 var why := {}  # Solver.explain() result while the level is lost
-var show_counter := false  # only on levels that need fusions
 var press_cell := -1
 var press_at := Vector2.ZERO
 var finger := Vector2.ZERO
@@ -65,6 +67,8 @@ var dragging := false
 var pop_cell := -1  # freshly fused cell, for a short bounce
 var pop_time := 0.0
 var sounds := {}  # name -> AudioStreamPlayer
+var popup := ""  # "won" or "lost" once a level ends
+var popup_time := 0.0  # starts below zero, so the last move is seen first
 var _liquid_bounds := {}  # mask texture -> the rows and columns it covers
 var demo_time := 0.0
 var bump := {}  # a tapped blocked potion: {"cell", "blocker", "time"}
@@ -73,7 +77,7 @@ var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "minis": Arr
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(queue_redraw)
-	for sound in [["pour", Sfx.pour(), -4.0], ["pop", Sfx.pop(), -2.0], ["chime", Sfx.chime(), -6.0]]:
+	for sound in [["pour", Sfx.pour(), -4.0], ["pop", Sfx.pop(), -2.0], ["chime", Sfx.chime(), -6.0], ["fuse", Sfx.fuse(), -4.0]]:
 		var player := AudioStreamPlayer.new()
 		player.stream = sound[1]
 		player.volume_db = sound[2]
@@ -94,7 +98,7 @@ func load_level(index: int) -> void:
 	pop_cell = -1
 	demo_time = 0.0
 	bump = {}
-	show_counter = game.board.fusions_left() > 0
+	popup = ""
 	slots.assign([-1, -1, -1])
 	message = Levels.LEVELS[index]["hint"]
 	_sync_slots()
@@ -109,6 +113,9 @@ func _process(delta: float) -> void:
 		bump["time"] += delta
 		if bump["time"] >= BUMP_TIME:
 			bump = {}
+		queue_redraw()
+	if popup != "":
+		popup_time += delta
 		queue_redraw()
 	if pop_cell >= 0:
 		pop_time += delta
@@ -142,13 +149,14 @@ func _cancel_pours() -> void:
 		player.stop()
 
 
-func _check_end() -> void:
-	if game.board.is_won():
-		message = "Level complete!\n" + ("Tap for the next level." if level_index + 1 < Levels.LEVELS.size() \
-				else "Tap to play from the start.")
-	elif game.lost:
-		why = Solver.new().explain(game.board)
-		message = _reason() + "\n" + ("Tap Undo or Restart." if game.can_undo() else "Tap Restart.")
+func _check_end(pause := 0.15) -> void:
+	if popup != "" or not (game.board.is_won() or game.lost):
+		return
+	popup = "won" if game.board.is_won() else "lost"
+	popup_time = -pause
+	message = ""
+	why = {} if popup == "won" else game.loss
+	queue_redraw()
 
 
 func _reason() -> String:
@@ -163,7 +171,7 @@ func _reason() -> String:
 		"any_short":
 			return "Not enough of one color for the ANY bottle."
 		"unused_fusion":
-			return "A fusion was still needed."
+			return "Potions were left over: more of them\nhad to be fused."
 	return "The bottles can't be filled in this order anymore."
 
 
@@ -254,8 +262,9 @@ func drop(at: Vector2) -> void:
 	pop_cell = to
 	pop_time = 0.0
 	message = ""
+	sounds["fuse"].play()
 	if swaps.is_empty():
-		_check_end()
+		_check_end(0.7)
 
 
 func _why_no_fuse(from: int, to: int) -> String:
@@ -276,6 +285,7 @@ func undo() -> void:
 	_cancel_pours()
 	selected.clear()
 	why = {}
+	popup = ""
 	pop_cell = -1
 	bump = {}
 	_sync_slots()
@@ -283,6 +293,10 @@ func undo() -> void:
 
 
 func tap(at: Vector2) -> void:
+	if popup != "":
+		_tap_popup(at)
+		queue_redraw()
+		return
 	if restart_rect().has_point(at):
 		load_level(level_index)
 		return
@@ -290,12 +304,8 @@ func tap(at: Vector2) -> void:
 		undo()
 		queue_redraw()
 		return
-	if game.lost:
-		return
-	if game.board.is_won():
-		if swaps.is_empty():  # let the last bottle leave first
-			load_level((level_index + 1) % Levels.LEVELS.size())
-		return
+	if game.lost or game.board.is_won():
+		return  # the popup is on its way
 	for i in game.board.cells.size():
 		if cell_rect(i).has_point(at):
 			_tap_cell(i)
@@ -376,11 +386,11 @@ func slot_rect(s: int) -> Rect2:
 
 
 func undo_rect() -> Rect2:
-	return Rect2(30.0, 50.0, 240.0, 100.0)
+	return Rect2(36.0, 45.0, 130.0, 130.0)
 
 
 func restart_rect() -> Rect2:
-	return Rect2(get_viewport_rect().size.x - 270.0, 50.0, 240.0, 100.0)
+	return Rect2(get_viewport_rect().size.x - 166.0, 45.0, 130.0, 130.0)
 
 
 ## The first potion standing in the way of the one in cell i.
@@ -436,13 +446,8 @@ func _draw() -> void:
 	_draw_board_panel()
 	_text("Level %d" % (level_index + 1), Vector2(0, 130), size.x, 72)
 	_text(message, Vector2(0, 220), size.x, 44)
-	_draw_button(undo_rect(), "Undo (%d)" % game.undos_left, game.can_undo())
-	_draw_button(restart_rect(), "Restart", true)
-	if show_counter:
-		var alarm: bool = why.get("code", "") == "unused_fusion"
-		_text("Fusions left: %d  (use them all)" % game.board.fusions_left(), Vector2(0, 375), size.x, 40)
-		if alarm:
-			draw_rect(Rect2(size.x / 2.0 - 330.0, 328, 660, 62), WARNING, false, 8.0)
+	_draw_undo_button()
+	_draw_restart_button()
 	for i in game.board.cells.size():
 		_draw_cell(i)
 	_draw_bump()
@@ -460,6 +465,7 @@ func _draw() -> void:
 	_draw_tutorial()
 	if dragging:
 		_draw_mini(finger, cell_size() * 1.1, COLORS[game.board.color_at(press_cell)], game.board.dir_at(press_cell))
+	_draw_popup()
 
 
 func _draw_tutorial() -> void:
@@ -538,10 +544,135 @@ func _draw_bump() -> void:
 	draw_rect(in_the_way, Color(WARNING, 0.35 * flash))
 
 
-func _draw_button(rect: Rect2, label: String, enabled: bool) -> void:
-	draw_rect(rect, Color("39425f") if enabled else Color("262c40"))
-	draw_string(ThemeDB.fallback_font, rect.position + Vector2(0, 66), label, HORIZONTAL_ALIGNMENT_CENTER,
-			rect.size.x, 42, Color.WHITE if enabled else Color("6b7390"))
+## A round brass-rimmed button for the icon drawn on top of it.
+func _draw_medallion(rect: Rect2, fill: Color, rim: Color) -> void:
+	var center := rect.get_center()
+	var radius := rect.size.x / 2.0
+	draw_circle(center + Vector2(0, 7), radius, Color(0, 0, 0, 0.4))
+	draw_circle(center, radius, INK)
+	draw_circle(center, radius - 5.0, rim)
+	draw_circle(center, radius - 13.0, fill.darkened(0.25))
+	draw_circle(center - Vector2(0, 4), radius - 20.0, fill)
+	draw_arc(center, radius - 24.0, PI * 1.15, PI * 1.85, 24, Color(1, 1, 1, 0.3), 5.0, true)
+
+
+## A thick curved arrow from angle `from` to angle `to`, head at the `to` end.
+func _draw_curved_arrow(center: Vector2, radius: float, from: float, to: float, color: Color, width: float) -> void:
+	var way := signf(to - from)
+	draw_arc(center, radius, from, to - way * 0.25, 32, color, width, true)
+	var end := center + Vector2.from_angle(to - way * 0.25) * radius
+	var ahead := Vector2.from_angle(to - way * 0.25 + way * PI / 2.0)
+	var side := ahead.orthogonal()
+	draw_colored_polygon(PackedVector2Array([end + ahead * width * 1.9, end + side * width * 1.35,
+			end - side * width * 1.35]), color)
+
+
+func _draw_undo_button() -> void:
+	var rect := undo_rect()
+	var live := game.can_undo() and popup == ""
+	_draw_medallion(rect, Color("5b3f96") if live else Color("34304a"), GOLD if live else Color("6f6682"))
+	var tint := Color("fff3d6") if live else Color("8a829c")
+	# A hooked arrow that turns back to the left.
+	var center := rect.get_center() + Vector2(4, 6)
+	_draw_curved_arrow(center, 29.0, PI * 0.75, -PI * 0.55, tint, 13.0)
+	var badge := rect.get_center() + Vector2(46, 46)
+	draw_circle(badge, 27.0, INK)
+	draw_circle(badge, 22.0, GOLD if live else Color("6f6682"))
+	_text(str(game.undos_left), badge + Vector2(-30, 12), 60.0, 36, 1.0, INK, 0)
+
+
+func _draw_restart_button() -> void:
+	var rect := restart_rect()
+	_draw_medallion(rect, Color("1f7a74"), GOLD)
+	# Two arrows chasing each other round.
+	for turn in 2:
+		_draw_curved_arrow(rect.get_center() - Vector2(0, 3), 29.0, PI * turn + 0.45, PI * turn + PI * 1.0,
+				Color("fff3d6"), 12.0)
+
+
+# --- the end-of-level popup ---
+
+func popup_panel() -> Rect2:
+	var size := get_viewport_rect().size
+	return Rect2(size.x / 2.0 - 440.0, size.y / 2.0 - 430.0, 880.0, 860.0)
+
+
+func popup_button() -> Rect2:
+	var panel := popup_panel()
+	return Rect2(panel.get_center().x - 270.0, panel.end.y - 270.0, 540.0, 140.0)
+
+
+## Undo is offered only when the loss was announced on the move that caused it.
+func popup_undo_rect() -> Rect2:
+	if popup != "lost" or game.told_late or not game.can_undo():
+		return Rect2()
+	var button := popup_button()
+	return Rect2(button.position.x + 80.0, button.end.y + 24.0, 380.0, 84.0)
+
+
+func popup_title() -> String:
+	return "Level Complete!" if popup == "won" else "Potion Spoiled!"
+
+
+func popup_text() -> String:
+	if popup == "lost":
+		return _reason()
+	return "Every bottle is filled." if level_index + 1 < Levels.LEVELS.size() else "You brewed every potion!"
+
+
+func _popup_button_label() -> String:
+	if popup == "lost":
+		return "Try Again"
+	return "Next Level" if level_index + 1 < Levels.LEVELS.size() else "Play Again"
+
+
+func _tap_popup(at: Vector2) -> void:
+	if popup_time < 0.25:
+		return  # not there yet; a hurried tap shouldn't skip it
+	if popup_button().has_point(at):
+		load_level(level_index if popup == "lost" else (level_index + 1) % Levels.LEVELS.size())
+	elif popup_undo_rect().has_point(at):
+		undo()
+
+
+func _draw_popup() -> void:
+	if popup == "" or popup_time < 0.0:
+		return
+	var won := popup == "won"
+	var shown := clampf(popup_time / 0.3, 0.0, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), Color(0.03, 0.02, 0.08, 0.7 * shown))
+	# Rises into place with a small overshoot.
+	var drop := (1.0 - shown) * (1.0 - shown * 2.0) * 120.0
+	draw_set_transform(Vector2(0, drop))
+	var panel := popup_panel()
+	var middle := panel.get_center().x
+	var accent := GOLD if won else Color("e07a7a")
+	_draw_plate(panel.grow(12.0), INK, INK)
+	_draw_plate(panel, Color("2a1c52"), accent)
+	_draw_plate(panel.grow(-18.0), Color("33215f"), Color(accent, 0.45))
+	draw_set_transform(Vector2.ZERO)
+	var crest := Vector2(middle, panel.position.y + 210.0 + drop)
+	Fx.glow(self, Rect2(crest - Vector2(230, 200), Vector2(460, 400)), Color(accent, 0.55 * shown))
+	if won:  # three potions, the middle one raised
+		for k in 3:
+			var at := crest + Vector2((k - 1) * 170.0, 0.0 if k == 1 else 40.0)
+			_draw_mini(at, 210.0 if k == 1 else 170.0, COLORS[k], Board.STEPS.find(Vector2i.UP), (k - 1) * 0.25)
+		Fx.sparks(self, crest, 380.0, GOLD, fmod(popup_time, 1.6) / 1.2)
+	else:  # one potion, gone grey and toppled
+		_draw_mini(crest + Vector2(0, 10), 230.0, Color("5d5a6e"), Board.STEPS.find(Vector2i.UP), 1.9)
+	_text(popup_title(), Vector2(panel.position.x, panel.position.y + 440.0 + drop), panel.size.x, 88, 1.0,
+			accent.lightened(0.25))
+	_text(popup_text(), Vector2(panel.position.x + 60.0, panel.position.y + 525.0 + drop), panel.size.x - 120.0, 44)
+	var button := popup_button()
+	button.position.y += drop
+	_draw_plate(Rect2(button.position + Vector2(0, 8), button.size), Color(0, 0, 0, 0.4), Color(0, 0, 0, 0.0))
+	_draw_plate(button, Color("2f9e62") if won else Color("b4552d"), GOLD)
+	_text(_popup_button_label(), button.position + Vector2(0, 90), button.size.x, 60)
+	var second := popup_undo_rect()
+	if second.has_area():
+		second.position.y += drop
+		_draw_plate(second, Color("3a2d66"), Color(GOLD, 0.6))
+		_text("Undo last move (%d)" % game.undos_left, second.position + Vector2(0, 55), second.size.x, 36)
 
 
 ## Outlines whatever the loss message is talking about.
@@ -812,8 +943,10 @@ func _draw_recipe(center: Vector2, color: int, alpha := 1.0) -> void:
 			draw_line(center + Vector2(0, -9), center + Vector2(0, 9), Color(1, 1, 1, alpha), 6.0)
 
 
-func _text(text: String, at: Vector2, width: float, font_size: int, alpha := 1.0) -> void:
-	draw_multiline_string_outline(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
-			-1, 10, Color(0.05, 0.04, 0.1, alpha))
-	draw_multiline_string(ThemeDB.fallback_font, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
-			-1, Color(1, 1, 1, alpha))
+func _text(text: String, at: Vector2, width: float, font_size: int, alpha := 1.0, color := Color.WHITE,
+		outline := 10) -> void:
+	if outline > 0:
+		draw_multiline_string_outline(FONT, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
+				-1, outline, Color(0.05, 0.04, 0.1, alpha))
+	draw_multiline_string(FONT, at, text, HORIZONTAL_ALIGNMENT_CENTER, width, font_size,
+			-1, Color(color, alpha))

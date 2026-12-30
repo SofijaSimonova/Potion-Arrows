@@ -22,11 +22,11 @@
 Mixed colors cannot fuse again.
 
 ## Fusions: how many, and mistakes
-**How the player knows.** A counter shows **Fusions left**. It equals *arrows on the board − space left in the bottles*, so it is exact: the level needs that many fusions, no more and no fewer. Filling never changes it; each fusion lowers it by one. The first fusion level says: "Use every fusion to clear the board."
+**How the player knows.** A level needs exactly *arrows on the board − space left in the bottles* fusions. There is no on-screen counter (removed by the builder, Session 3): the hints teach fusing, fusing is refused when none are left, and the loss popup says when more fusions were needed.
 
 **At 0, fusing is blocked.** Dragging onto a neighbor bounces back with "No fusions left: every arrow is needed for a bottle."
 
-**A fusion too early, or onto the wrong cell.** The counter can't catch this, so after **every move** the solver checks whether the level can still be won. If it can't, the game says so at once, says why, and stops accepting moves. Only **Undo** or **Restart** work from there.
+**A fusion too early, or onto the wrong cell.** The counter can't catch this, so after **every move** the solver checks whether the level can still be won. If it can't, a popup says why, with **Try Again** and, if the move just made caused it, **Undo**. Exception: a shortage for a bottle that is still in the queue is announced only once such a bottle is in a slot (or no move is left), so the queue isn't spoiled.
 
 | Why it is lost | Message | Highlight |
 |---|---|---|

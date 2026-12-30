@@ -63,6 +63,30 @@ static func chime() -> AudioStreamWAV:
 	return _stream(samples)
 
 
+## Two colors swirling into one: two wavering notes that slide together, then a sparkle.
+static func fuse() -> AudioStreamWAV:
+	var samples := PackedFloat32Array()
+	samples.resize(int(0.65 * RATE))
+	var low := 0.0
+	var high := 0.0
+	for i in samples.size():
+		var t := i / float(RATE)
+		var meet := smoothstep(0.0, 0.35, t)
+		var waver := 1.0 + 0.025 * sin(TAU * (9.0 + 14.0 * meet) * t)
+		low += TAU * lerpf(330.0, 660.0, meet) * waver / RATE
+		high += TAU * lerpf(990.0, 660.0 * 1.005, meet) * waver / RATE
+		var envelope := minf(t / 0.03, 1.0) * minf((0.65 - t) / 0.3, 1.0)
+		samples[i] = (sin(low) + sin(high)) * 0.22 * envelope
+	for n in 5:  # the sparkle as the new color appears
+		var start := int((0.3 + n * 0.045) * RATE)
+		var pitch: float = [1319.0, 1760.0, 2093.0, 2637.0, 3136.0][n]
+		for i in range(start, samples.size()):
+			var t := (i - start) / float(RATE)
+			var end := minf((samples.size() - i) / (0.03 * RATE), 1.0)
+			samples[i] += sin(TAU * pitch * t) * exp(-t * 16.0) * 0.14 * minf(t / 0.003, 1.0) * end
+	return _stream(samples)
+
+
 static func _stream(samples: PackedFloat32Array) -> AudioStreamWAV:
 	var bytes := PackedByteArray()
 	bytes.resize(samples.size() * 2)
