@@ -55,7 +55,7 @@ Raw and honest. One block per session. No API keys, private information or other
 - It taught the controls with text only. Four testers did not read it, and the builder asked for visual demos (`8dbb298`). Level 2 got a demo only when the builder asked (`17fca7b`).
 - Caught by the AI's own checks before or just after committing: a type error that stopped the view script loading; bottles drawn off center; an edit script with a syntax error whose following test run had only tested the old code; the blocked flash being faintest at the moment of impact (`a7c1119`, fixed in `11d7386`).
 
-## Session 3 (so far)
+## Session 3: playtest and feel
 **Where the AI was wrong**
 - Its first Level 5 (`4d7d809`) was tuned for difficulty using random play. It only ranked candidates by how often losses had a clear reason instead of requiring it, and showed just 4 of 8 bottles. The builder rejected it: players could lose without knowing why. Replaced with a level where every loss has a specific reason, enforced by a test.
 - Its second Level 5 (`0361435`) removed the confusion but went too far: only one color combination, so the builder found it predictable. The AI had optimized for the last complaint and dropped the choice.
@@ -66,3 +66,23 @@ Raw and honest. One block per session. No API keys, private information or other
 - The builder generated the background and bottle images with ChatGPT and asked for inspection and a plan before any change. The AI sliced them with `art_source/prepare.py` and drew the liquid, labels and arrow in Godot.
 - The AI had committed the builder's new art files without noticing them (`78323bd`) and reported it.
 - Its first version drew the liquid behind the glass, which washed out the colors; caught in its own screenshots and fixed before commit.
+- The second attempt at the edge preview narrowed and shifted its label, which the builder found badly cut. Asked for a fix, the AI began rewrapping all four labels; the builder interrupted: only the upcoming label should change. The redone version (`01af89a`) was still not visually appealing and was reverted (`61746f9`).
+- The request that worked was precise: keep the three bottles where they are, make them as large as the grid allows, fade the next one in the corner and cut its label at the same edge (`2eafa34`). At 9:16 the bottles could not grow without moving, and the AI said so.
+- Godot's mirror setting had no effect on the background; the AI saw it in its own screenshot and mirrored the image file instead.
+- The AI added an "Undo" button to the loss popup that the builder had not asked for; the builder had it removed (`ccd0983`). Removing it, the AI's edit deleted most of the drawing code; the tests failed, nothing was committed, and it was redone.
+- The AI corrected the builder once: the Level 5 move they described was in different cells (red in row 4 fused with blue below it). The solver confirmed their point about the green bottle.
+
+**Key prompts from the builder (art and interface)**
+- "I want to start integrating the new artwork ... inspect the assets first ... explain how you plan to integrate them. I'd like to review the approach first."
+- "For the empty bottles, let's use a coloured label ... I want empty bottles to look visibly empty."
+- "Instead of text showing which bottle is coming next, I want an actual bottle preview on the right side of the screen."
+- "Proceed with stage 2, the filling and bottle completion animations."
+- "Yes, generate the pour, cork pop and chime sounds in code, also mirror the background image."
+- "Change the buttons UI ... Change the font ... a pop up ... When fusing two colors add an appropriate sound, also remove the text that says 'fusions left' ... DO NOT change the losing condition, just change when the player finds out the level is lost."
+
+**What the AI produced, with commits**
+- Playtest follow-ups and Levels 4 and 5 with the level generator: `8dbb298` to `78323bd`.
+- Art stages (sprites, next-bottle preview, filling and completion animations): `98232cc`, `03b770b`, `d6252a4`, `92bebf3`.
+- Sounds generated in code and mirrored background: `29e7677`.
+- Themed buttons and font (Almendra, Open Font License), popups, fusion sound, delayed loss announcement: `9756aa5`; popup undo removed: `ccd0983`; `art` merged into `master`.
+
