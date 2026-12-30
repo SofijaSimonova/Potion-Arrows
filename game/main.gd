@@ -6,6 +6,7 @@ const Board := preload("res://core/board.gd")
 const Levels := preload("res://levels.gd")
 const Solver := preload("res://core/solver.gd")
 const Fx := preload("res://fx.gd")
+const Sfx := preload("res://sfx.gd")
 
 const COLORS: Array[Color] = [
 	Color("e5484d"), Color("3b82f6"), Color("f5c518"),  # red, blue, yellow
@@ -63,6 +64,7 @@ var pressing := false
 var dragging := false
 var pop_cell := -1  # freshly fused cell, for a short bounce
 var pop_time := 0.0
+var sounds := {}  # name -> AudioStreamPlayer
 var _liquid_bounds := {}  # mask texture -> the rows and columns it covers
 var demo_time := 0.0
 var bump := {}  # a tapped blocked potion: {"cell", "blocker", "time"}
@@ -71,6 +73,13 @@ var swaps := {}  # slot -> {"info": filled bottle, "liquid": Color, "minis": Arr
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(queue_redraw)
+	for sound in [["pour", Sfx.pour(), -4.0], ["pop", Sfx.pop(), -2.0], ["chime", Sfx.chime(), -6.0]]:
+		var player := AudioStreamPlayer.new()
+		player.stream = sound[1]
+		player.volume_db = sound[2]
+		player.max_polyphony = 3  # several bottles can be filling at once
+		add_child(player)
+		sounds[sound[0]] = player
 	load_level(0)
 
 
@@ -78,7 +87,7 @@ func load_level(index: int) -> void:
 	level_index = index
 	game.start(Levels.LEVELS[index])
 	selected.clear()
-	swaps.clear()
+	_cancel_pours()
 	why = {}
 	pressing = false
 	dragging = false
@@ -109,12 +118,28 @@ func _process(delta: float) -> void:
 	if swaps.is_empty():
 		return
 	for s in swaps.keys():
+		var before: float = swaps[s]["time"]
 		swaps[s]["time"] += delta
+		_play_due(before, swaps[s]["time"])
 		if swaps[s]["time"] >= SWAP_TIME:
 			swaps.erase(s)
 	if swaps.is_empty():
 		_check_end()
 	queue_redraw()
+
+
+## Plays the sounds whose moment in the pour was passed between `before` and `now`.
+func _play_due(before: float, now: float) -> void:
+	for cue in [["pour", POUR_AT], ["chime", POUR_AT + FILL_TIME], ["pop", POUR_AT + FILL_TIME + POP_AT]]:
+		if before < cue[1] and now >= cue[1]:
+			sounds[cue[0]].play()
+
+
+## Drops any pour in progress, with its sound.
+func _cancel_pours() -> void:
+	swaps.clear()
+	for player: AudioStreamPlayer in sounds.values():
+		player.stop()
 
 
 func _check_end() -> void:
@@ -248,7 +273,7 @@ func _why_no_fuse(from: int, to: int) -> String:
 func undo() -> void:
 	if not game.undo():
 		return
-	swaps.clear()
+	_cancel_pours()
 	selected.clear()
 	why = {}
 	pop_cell = -1

@@ -116,4 +116,4 @@ draw.polygon(points, fill=(255, 255, 255, 255))
 draw.line(points + points[:2], fill=(20, 16, 48, 255), width=34, joint="curve")
 save(arrow, "arrow.png", 160 / S)
 
-Image.open("art_source/background.png").convert("RGB").save(OUT + "background.png", optimize=True)
+Image.open("art_source/background.png").convert("RGB").transpose(Image.FLIP_LEFT_RIGHT).save(OUT + "background.png", optimize=True)
