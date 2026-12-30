@@ -26,7 +26,7 @@
 | | Reference game | My game |
 |---|---|---|
 | **The decision** | Which arrow can escape next? | Which arrow should escape, and which different-colored arrows should be fused to create the colors needed for the bottles? |
-| **Fail state** | Getting stuck because remaining arrows cannot escape. | Running out of valid moves or making decisions that leave the remaining bottle requirements impossible to fulfill. |
+| **Fail state** | Incorrect decisions cost hearts. Running out of hearts results in losing the level. | Running out of valid moves or making decisions that leave the remaining bottle requirements impossible to fulfill. |
 | **The "wow" moment** | Finding a path through a blocked board. | Fusing two arrows into a new color and using that result to complete a bottle. |
 
 ![twist](media/twist.png)
@@ -51,7 +51,7 @@
 
 **My process in one line:** I made the design decisions, used AI to help implement them, tested the game myself and with others, then used feedback to revise the mechanics and levels.
 
-**My most useful prompt:**
+**My most useful prompt (condensed):**
 ```
 Facing arrows always block each other, so fusing them would be forced; fuse same-direction neighbors instead, so it is a strategic choice.
 ```
