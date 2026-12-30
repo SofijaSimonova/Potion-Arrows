@@ -32,6 +32,14 @@ Builder's notes.
 - **Interest:** wanted to continue after Level 3, but said the game might start to feel repetitive after about 15-20 minutes. Suggested gradually increasing the difficulty, which was already the plan.
 - **Builder's takeaway:** the visual tutorials seem to have addressed the confusion around the controls. Next priority: enough variety and harder puzzles in the later levels.
 
+## Playtest 3 (Session 4): Tester F
+Builder's notes.
+
+- **Clarity:** found the instructions clear and the gameplay easy to understand.
+- **Liked:** each level introduced something new, which kept it interesting.
+- **Favourite part:** having to think ahead and plan each move instead of acting impulsively.
+- **Suggestion:** clearer on-screen prompts explaining when to tap and when to drag.
+
 | # | Session | Version | What changed | Why (evidence) | Result |
 |---|---|---|---|---|---|
 | 1 | 1 | twist v1 (paper) | Escape genre + exact-size batches into potion bottles. Facing arrows (→ ←) fuse into a new color. Also: shuffling and stacked arrows. | Builder's first idea. | Changed after twist test. |
