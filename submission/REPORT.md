@@ -2,7 +2,7 @@
 
 **Sofija Simonova** · Genre: **Escape** · Reference: **Arrows – Puzzle Escape** · Play: [itch.io](https://sofijasimonova.itch.io/potion-arrows)
 
-![hero](media/hero.png)
+<img src="media/hero.png" alt="Level 5 at the start" width="280">
 
 ## At a glance
 
@@ -29,7 +29,7 @@
 | **Fail state** | Incorrect decisions cost hearts. Running out of hearts results in losing the level. | Running out of valid moves or making decisions that leave the remaining bottle requirements impossible to fulfill. |
 | **The "wow" moment** | Finding a path through a blocked board. | Fusing two arrows into a new color and using that result to complete a bottle. |
 
-![twist](media/twist.png)
+<img src="media/twist.png" alt="Dragging a red potion onto a blue one to fuse them" width="280">
 
 ## 3 · What changed and why
 
