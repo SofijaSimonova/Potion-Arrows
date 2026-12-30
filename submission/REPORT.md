@@ -1,12 +1,11 @@
 <!--
-Fill in everything in [brackets] and delete these comments.
-One scroll. If a section needs more than 5 lines, cut it. Write it in your own words.
-Put images in media/ and keep the relative links.
+Facts are filled in from the logs: check them. Every [bracket] is yours to write.
+One scroll. If a section needs more than 5 lines, cut it. Delete these comments before sending.
 -->
 
-# [GAME NAME]
+# Potion Arrows
 
-**[Your name]** · Genre: **[Flow / Block / Escape / Logic]** · Reference: **[main reference game]** · Play: [web link]
+**Sofija Simonova** · Genre: **Escape** · Reference: **Arrows – Puzzle Escape** · Play: [itch.io](https://sofijasimonova.itch.io/potion-arrows)
 
 ![hero](media/hero.png)
 
@@ -15,10 +14,10 @@ Put images in media/ and keep the relative links.
 | | |
 |---|---|
 | **One-line pitch** | [A sentence a player would understand] |
-| **What the player solves** | Before: [reference game]. Now: [my game] |
+| **What the player solves** | Before: [Arrows]. Now: [Potion Arrows] |
 | **Why it works** | [The feeling it creates] |
 | **The moment that would stop a scroll** | [3 seconds of gameplay you would put in an ad] |
-| **Content** | [e.g. 4 levels, or endless mode] |
+| **Content** | 5 levels |
 | **Time spent** | [hours, honestly] |
 | **My grade** | **[1-100] / 100** · [one-line reason] |
 
@@ -41,28 +40,32 @@ Put images in media/ and keep the relative links.
 
 | # | What I changed | Why (evidence) | Result |
 |---|---|---|---|
-| 1 | [first playable] | - | [what you learned] |
-| 2 | [...] | [e.g. my tester did not understand X] | [better / worse / dropped] |
-| 3 | [...] | [...] | [...] |
+| 1 | Fusion: from arrows facing each other to neighbors facing the same direction | Facing arrows always block each other, so fusing would be forced | Fusion became a choice: which color, and which cell to empty |
+| 2 | Animated hand demos for tap and drag | 4 testers did not read the text or find the controls | The next new player poured and fused without help |
+| 3 | A blocked potion lunges and its blocker flashes | A tester said exit paths needed explaining | The next new player understood they had to clear the blocker |
+| 4 | Level 5 rebuilt four times | My playthroughs: unclear losses, then too predictable, then not hard enough | Every way to lose now has a specific reason (checked by a test) |
+| 5 | Artwork, filling and completion animations, sounds | A finished bottle was not obvious; I wanted real art | A later tester found it clear and easy to understand |
 
-**Dropped idea:** [idea] · [why]
+**Dropped idea:** shuffling and stacked arrows · too many mechanics, and shuffling could break a plan or make a level unsolvable
 
-**Playtests:** [number of people] · [the most surprising thing a tester did]
+**Playtests:** 6 people · [the most surprising thing a tester did]
 
 ## 4 · How I used AI
 
-**Tools:** [code, art, sound, testing]
+**Tools:** Claude Code (code, tests, solver, level generator, sounds generated in code), ChatGPT (art)
 
-**My process in one line:** [e.g. "I write a short spec, the agent codes, I playtest, I send back a bug list"]
+**My process in one line:** [your words]
 
 **My most useful prompt:**
 ```
 [paste]
 ```
 
-**Where AI was wrong and what I did:** [one or two cases, with commit links]
+**Where AI was wrong and what I did:**
+- Its first Level 5 let players lose without knowing why. I rejected it ([4d7d809](https://github.com/SofijaSimonova/Potion-Arrows/commit/4d7d809), replaced in [0361435](https://github.com/SofijaSimonova/Potion-Arrows/commit/0361435)).
+- It added an Undo button to the loss popup that I had not asked for. I had it removed ([ccd0983](https://github.com/SofijaSimonova/Potion-Arrows/commit/ccd0983)).
 
-**What I decided or did myself:** [be specific]
+**What I decided or did myself:** [be specific, e.g. same-direction fusion, 3 bottle slots, 2 undos, what you cut, the art, the playtests]
 
 ## 5 · Self-assessment
 
@@ -81,4 +84,4 @@ Put images in media/ and keep the relative links.
 
 **With one more day I would:** [one line]
 
-**Asset credits:** [source and license of anything you did not make or generate]
+**Asset credits:** Art generated with ChatGPT. Font: Almendra (SIL Open Font License). Sounds generated in code. Engine: Godot 4.
