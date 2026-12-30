@@ -86,3 +86,19 @@ Raw and honest. One block per session. No API keys, private information or other
 - Sounds generated in code and mirrored background: `29e7677`.
 - Themed buttons and font (Almendra, Open Font License), popups, fusion sound, delayed loss announcement: `9756aa5`; popup undo removed: `ccd0983`; `art` merged into `master`.
 
+## Session 4: ship
+
+**Key prompts from the builder**
+- "Let's stick to the plan and prioritize getting everything ready for submission. No new features unless we discover a critical blocker."
+- Tester F's feedback, then the itch.io and GitHub links.
+- The report text and self-grade, written out in full.
+- A correction to the reference game's fail state (hearts), and keeping the prompt labelled "(condensed)".
+
+**What the AI produced, with commits**
+- Tests run, web build exported and zipped; the builder uploaded it and tested it on a phone.
+- Playtest 3 logged (`f66728f`, `0fdb0cc`), repo pushed and checked from a clean clone.
+- Report: a draft with facts from the logs, then the builder's text, edits and screenshots (see the `Report` commits).
+
+**Checks the AI raised**
+- The builder's first fail state for Arrows said the player gets stuck, which the Session 1 log did not support. The builder corrected it to losing hearts.
+- The "most useful prompt" was the AI log's condensed wording, not the original message; it is now labelled so.
